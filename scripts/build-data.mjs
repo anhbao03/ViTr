@@ -44,16 +44,29 @@ export function parseThieuChuu(text) {
   return map;
 }
 
-// Bỏ markup tham chiếu của CVDICT: 個|个[ge4] → 个, "họ [An1]" → "họ"; dòng LT: (lượng từ) xuống cuối.
+// Bỏ markup tham chiếu của CVDICT: 個|个[ge4] → 个, "họ [An1]" → "họ", ghi chú "(biến thể của X)";
+// dòng LT:/Lượng từ: xuống cuối.
 function cleanVi(vi) {
   const out = [...new Set(vi.map(s => s.replace(/[^\s|[\](),:;]+\|([^\s|[\](),:;]+)/g, '$1').replace(/\|?\s*\[[^\]]*\]/g, '')
-    .replace(/^LT:\s*/, 'lượng từ: ').trim()).filter(Boolean))];
+    .replace(/\s*\([^)]*biến thể[^)]*\)\s*/gi, ' ')
+    .replace(/^(LT|lượng từ):\s*/i, 'lượng từ: ').trim()).filter(Boolean))];
   const lt = s => s.startsWith('lượng từ: ');
   return [...out.filter(s => !lt(s)), ...out.filter(lt)];
 }
 
-// Form thường lên đầu; tên riêng (pinyin viết hoa) sau; form chỉ là biến thể hoặc họ xuống cuối.
-const formRank = f => f.meanings.every(m => /^(old )?variant of|^surname /i.test(m)) ? 2
+// Bỏ dòng "biến thể của X" nếu form còn nghĩa khác; từ chỉ có một form toàn biến thể (vd. 一点儿) thì mượn nghĩa của X.
+const isVariant = s => /^biến thể/i.test(s);
+function dropVariants(vi, cvdict) {
+  const rest = vi.filter(s => !isVariant(s));
+  if (rest.length) return rest;
+  const base = /của ([^\s,;(]+)/.exec(vi[0] ?? '')?.[1];
+  const hit = base && cvdict && (cvdict.get(base) ?? []).find(c => c.key === c.key.toLowerCase());
+  const borrowed = hit ? cleanVi(hit.vi).filter(s => !isVariant(s)) : [];
+  return borrowed.length ? borrowed : vi;
+}
+
+// Form thường lên đầu; tên riêng (pinyin viết hoa) sau; form có nghĩa đầu là biến thể hoặc họ xuống cuối.
+const formRank = f => /variant of|^surname /i.test(f.meanings[0] ?? '') ? 2
   : /^\p{Lu}/u.test(f.transcriptions.pinyin) ? 1 : 0;
 
 export function buildWords(hsk, cvdict, thieuChuu, unihan) {
@@ -71,11 +84,13 @@ export function buildWords(hsk, cvdict, thieuChuu, unihan) {
         trad: f.traditional,
         pinyin: f.transcriptions.pinyin,
         hanviet: hanViet(e.simplified, f.traditional, thieuChuu, unihan),
-        vi: cleanVi(hit ? hit.vi : f.meanings),
+        vi: hit ? dropVariants(cleanVi(hit.vi), e.forms.length === 1 && cvdict) : cleanVi(f.meanings),
         en: !hit,
       };
     });
-    words.push({ simp: e.simplified, level: Math.min(...nums), forms });
+    // Form chỉ ghi "biến thể của …" là nhiễu trên thẻ: bỏ nếu từ còn form khác.
+    const real = forms.filter(f => !f.vi.every(isVariant));
+    words.push({ simp: e.simplified, level: Math.min(...nums), forms: real.length ? real : forms });
   }
   return words;
 }

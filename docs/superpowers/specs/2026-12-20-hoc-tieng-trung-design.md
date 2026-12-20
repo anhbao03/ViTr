@@ -39,13 +39,13 @@ Chạy: `node scripts/build-data.mjs`. Chỉ dùng thư viện chuẩn của Nod
 
 1. **Lọc từ HSK.** Từ `complete.json`, giữ mục có `level` chứa một trong `new-1` … `new-5`. Gán `level` = số N nhỏ nhất trong các nhãn `new-N` của mục đó.
 2. **Mỗi cách đọc (`forms[]`)** lấy: `traditional`, `transcriptions.pinyin` (có dấu), `transcriptions.numeric` (để ghép), `meanings` (tiếng Anh).
-   - Sắp xếp ổn định các form: form có pinyin bắt đầu bằng chữ thường lên trước; form mà mọi `meanings` tiếng Anh đều khớp `/^(old )?variant of|^surname /i` xuống cuối. Nhờ vậy `forms[0]` là nghĩa thường dùng, không phải họ, tên riêng hay biến thể.
+   - Sắp xếp ổn định các form: form có pinyin bắt đầu bằng chữ thường lên trước; form có `meanings[0]` tiếng Anh khớp `/variant of|^surname /i` xuống cuối. Nhờ vậy `forms[0]` là nghĩa thường dùng, không phải họ, tên riêng hay biến thể.
 3. **Ghép nghĩa tiếng Việt từ CVDICT.**
    - Giả định CVDICT giữ định dạng dòng của CC-CEDICT: `Phồn Giản [pin1 yin1] /nghĩa 1/nghĩa 2/`; dòng bắt đầu bằng `#` là chú thích. **Kiểm tra lại khi tải file; nếu khác thì sửa bộ đọc, không đổi thiết kế.**
    - Chuẩn hóa pinyin số để so khớp: bỏ khoảng trắng, `u:` và `ü` → `v`. **Giữ phân biệt chữ hoa/thường**, để mục tên riêng (`Ai4`) không lẫn với từ thường (`ai4`).
    - Thứ tự khớp: (a) giản thể + phồn thể + pinyin; (b) giản thể + pinyin; (c) chỉ giản thể, lấy mục đầu tiên có pinyin viết thường.
    - Không khớp: dùng nghĩa tiếng Anh, đặt `en: true`.
-   - Làm sạch mọi chuỗi `vi`: `phồn|giản[pin1]` và `X[pin1]` → chữ giản thể / `X`; bỏ ngoặc pinyin còn lại cùng dấu cách đứng trước (`họ [An1]` → `họ`); `LT:` ở đầu chuỗi → `lượng từ: ` và chuyển các chuỗi này xuống cuối `vi` của form; bỏ chuỗi rỗng, bỏ trùng. Sau khi làm sạch, không chuỗi nào còn `[` hoặc `|`.
+   - Làm sạch mọi chuỗi `vi`: `phồn|giản[pin1]` và `X[pin1]` → chữ giản thể / `X`; bỏ ngoặc pinyin còn lại cùng dấu cách đứng trước (`họ [An1]` → `họ`); bỏ ghi chú trong ngoặc có chữ "biến thể"; `LT:`/`Lượng từ:` ở đầu chuỗi → `lượng từ: ` và chuyển các chuỗi này xuống cuối `vi` của form; bỏ chuỗi rỗng, bỏ trùng. Bỏ chuỗi bắt đầu bằng "biến thể" nếu form còn nghĩa khác; bỏ form chỉ toàn chuỗi "biến thể" nếu từ còn form khác; từ chỉ có một form toàn "biến thể của X" (vd. 一点儿) thì mượn nghĩa của X trong CVDICT. Sau khi làm sạch, không chuỗi nào còn `[` hoặc `|` hay bắt đầu bằng "biến thể".
 4. **Âm Hán Việt.** Lý do có hai nguồn: Unihan 18.0 chỉ có `kVietnamese` cho 8.306 chữ, thiếu 444/1.713 chữ của HSK1–HSK5 (kể cả 愛, 爸, 北), và lẫn âm Nôm.
    - **Thiều Chửu** (`data/raw/TudienThienChuu.tab`): mỗi dòng `chữ<TAB>âm1|âm2<br>giải nghĩa…`. Lấy phần trước `<br>` đầu tiên, tách theo `|`. Chỉ giữ dòng có khóa đúng một chữ. Khóa có thể là giản thể hoặc phồn thể.
    - **Unihan** (dự phòng): đọc mọi file `data/raw/unihan/Unihan*.txt`, chỉ xét dòng bắt đầu bằng `U+`, lấy `U+XXXX<TAB>kVietnamese<TAB>âm1 âm2…`.

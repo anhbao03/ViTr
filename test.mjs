@@ -66,6 +66,9 @@ test('words.json', () => {
   assert.deepEqual(words.filter(w => /[[|]/.test(shortMeaning(w))).map(w => w.simp), []);
   assert.deepEqual(words.flatMap(w => w.forms.flatMap(f => f.vi)).filter(v => /[[|]/.test(v)), []);
   assert.ok(hanvietText(words.find(w => w.simp === '儿子').forms[0]).startsWith('nhi'));
+  assert.deepEqual(words.filter(w => /biến thể/i.test(shortMeaning(w))).map(w => w.simp), []);
+  assert.ok(shortMeaning(words.find(w => w.simp === '比')).startsWith('so sánh'));
+  assert.deepEqual(words.flatMap(w => w.forms.flatMap(f => f.vi)).filter(v => /^biến thể/i.test(v)), []);
 });
 
 import { pickWords, shortMeaning, hanvietText, makeQuiz } from './lesson.js';
