@@ -1,0 +1,87 @@
+import { readFileSync, readdirSync, writeFileSync } from 'node:fs';
+import { pathToFileURL } from 'node:url';
+
+export const pinyinKey = (numeric) => numeric.replace(/\s+/g, '').replace(/u:|ü/g, 'v');
+
+export function parseCvdict(text) {
+  const map = new Map();
+  for (const line of text.split('\n')) {
+    const m = /^(\S+) (\S+) \[([^\]]*)\] \/(.*)\/\s*$/.exec(line);
+    if (!m || line.startsWith('#')) continue;
+    const [, trad, simp, pin, defs] = m;
+    if (!map.has(simp)) map.set(simp, []);
+    map.get(simp).push({ trad, simp, key: pinyinKey(pin), vi: defs.split('/') });
+  }
+  return map;
+}
+
+export function parseUnihan(text) {
+  const map = new Map();
+  for (const line of text.split('\n')) {
+    const [cp, field, value] = line.split('\t');
+    if (field !== 'kVietnamese' || !cp.startsWith('U+')) continue;
+    map.set(String.fromCodePoint(parseInt(cp.slice(2), 16)), value.trim().split(/\s+/));
+  }
+  return map;
+}
+
+function hanViet(simp, trad, thieuChuu, unihan) {
+  const s = [...simp];
+  const useSimp = s.length === [...trad].length;
+  return [...trad].map((t, i) => (useSimp && thieuChuu.get(s[i])) || thieuChuu.get(t) || unihan.get(t) || []);
+}
+
+export function parseThieuChuu(text) {
+  const map = new Map();
+  for (const line of text.split('\n')) {
+    const tab = line.indexOf('\t');
+    if (tab < 0) continue;
+    const key = line.slice(0, tab);
+    if ([...key].length !== 1) continue;
+    const readings = line.slice(tab + 1).split('<br>')[0].split('|').map(r => r.trim()).filter(Boolean);
+    if (readings.length) map.set(key, readings);
+  }
+  return map;
+}
+
+export function buildWords(hsk, cvdict, thieuChuu, unihan) {
+  const words = [];
+  for (const e of hsk) {
+    const nums = e.level.map(l => /^new-(\d)$/.exec(l)).filter(Boolean).map(m => +m[1]).filter(n => n <= 5);
+    if (!nums.length) continue;
+    const forms = e.forms.map(f => {
+      const key = pinyinKey(f.transcriptions.numeric);
+      const cands = cvdict.get(e.simplified) ?? [];
+      const hit = cands.find(c => c.trad === f.traditional && c.key === key)
+        ?? cands.find(c => c.key === key)
+        ?? cands.find(c => c.key === c.key.toLowerCase());
+      return {
+        trad: f.traditional,
+        pinyin: f.transcriptions.pinyin,
+        hanviet: hanViet(e.simplified, f.traditional, thieuChuu, unihan),
+        vi: hit ? hit.vi : f.meanings,
+        en: !hit,
+      };
+    });
+    words.push({ simp: e.simplified, level: Math.min(...nums), forms });
+  }
+  return words;
+}
+
+function main() {
+  const raw = new URL('../data/raw/', import.meta.url);
+  const hsk = JSON.parse(readFileSync(new URL('complete.json', raw), 'utf8'));
+  const cvdict = parseCvdict(readFileSync(new URL('CVDICT.u8', raw), 'utf8'));
+  const thieuChuu = parseThieuChuu(readFileSync(new URL('TudienThienChuu.tab', raw), 'utf8'));
+  const dir = new URL('unihan/', raw);
+  const unihanText = readdirSync(dir).filter(f => /^Unihan.*\.txt$/.test(f))
+    .map(f => readFileSync(new URL(f, dir), 'utf8')).join('\n');
+  const words = buildWords(hsk, cvdict, thieuChuu, parseUnihan(unihanText));
+  writeFileSync(new URL('../words.json', import.meta.url), JSON.stringify(words));
+  for (let l = 1; l <= 5; l++) console.log(`HSK${l}: ${words.filter(w => w.level === l).length}`);
+  const forms = words.flatMap(w => w.forms);
+  console.log(`forms en:true: ${forms.filter(f => f.en).length} / ${forms.length}`);
+  console.log(`chars without Hán Việt: ${forms.flatMap(f => f.hanviet).filter(h => !h.length).length}`);
+}
+
+if (import.meta.url === pathToFileURL(process.argv[1]).href) main();

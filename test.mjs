@@ -1,0 +1,57 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { pinyinKey, parseCvdict, parseUnihan, parseThieuChuu, buildWords } from './scripts/build-data.mjs';
+
+test('pinyinKey', () => {
+  assert.equal(pinyinKey('nu:3 er2'), 'nv3er2');
+  assert.equal(pinyinKey('lü4'), 'lv4');
+  assert.equal(pinyinKey('Ai4'), 'Ai4');
+});
+
+test('parseCvdict', () => {
+  const m = parseCvdict('# c\n\n愛 爱 [Ai4] /họ Ái/\n愛 爱 [ai4] /yêu/thích/\n');
+  assert.equal(m.get('爱').length, 2);
+  assert.deepEqual(m.get('爱')[1], { trad: '愛', simp: '爱', key: 'ai4', vi: ['yêu', 'thích'] });
+});
+
+test('parseUnihan', () => {
+  const m = parseUnihan('U+611B\tkVietnamese\tái\nU+611B\tkMandarin\tài\nU+884C\tkVietnamese\thành hàng\n');
+  assert.deepEqual(m.get('愛'), ['ái']);
+  assert.deepEqual(m.get('行'), ['hành', 'hàng']);
+});
+
+test('parseThieuChuu', () => {
+  const m = parseThieuChuu('丁\tđinh|chênh<br>1. Can Ðinh\n东\tđông<br>1. Phương đông\n愛慕\tái mộ<br>x\n');
+  assert.deepEqual(m.get('丁'), ['đinh', 'chênh']);
+  assert.deepEqual(m.get('东'), ['đông']);
+  assert.equal(m.has('愛慕'), false);
+});
+
+test('buildWords', () => {
+  const f = (traditional, pinyin, numeric, meanings) => ({ traditional, transcriptions: { pinyin, numeric }, meanings });
+  const hsk = [
+    { simplified: '爱', level: ['new-2', 'old-1'], forms: [f('愛', 'ài', 'ai4', ['love'])] },
+    { simplified: '猫', level: ['new-3', 'new-1'], forms: [f('貓', 'māo', 'mao1', ['cat'])] },
+    { simplified: '学习', level: ['new-1'], forms: [f('學習', 'xué xí', 'xue2 xi2', ['study'])] },
+    { simplified: '龘', level: ['new-7'], forms: [f('龘', 'dá', 'da2', ['dragon'])] },
+  ];
+  const cv = parseCvdict('愛 爱 [Ai4] /họ Ái/\n愛 爱 [ai4] /yêu/\n學習 学习 [xue2 xi2] /học tập/\n');
+  const tc = parseThieuChuu('爱\tái<br>x\n習\ttập<br>x\n');
+  const uh = parseUnihan('U+611B\tkVietnamese\tái\nU+5B78\tkVietnamese\thọc\nU+7FD2\tkVietnamese\tnôm\n');
+  const w = buildWords(hsk, cv, tc, uh);
+  assert.equal(w.length, 3);
+  assert.deepEqual(w[0], { simp: '爱', level: 2, forms: [{ trad: '愛', pinyin: 'ài', hanviet: [['ái']], vi: ['yêu'], en: false }] });
+  assert.deepEqual(w[1], { simp: '猫', level: 1, forms: [{ trad: '貓', pinyin: 'māo', hanviet: [[]], vi: ['cat'], en: true }] });
+  assert.deepEqual(w[2].forms[0].hanviet, [['học'], ['tập']]);
+});
+
+test('words.json', () => {
+  const words = JSON.parse(readFileSync(new URL('./words.json', import.meta.url), 'utf8'));
+  for (const l of [1, 2, 3, 4, 5]) assert.ok(words.some(w => w.level === l), `thiếu HSK${l}`);
+  assert.ok(words.every(w => w.level >= 1 && w.level <= 5));
+  assert.ok(words.find(w => w.simp === '爱').forms[0].hanviet[0].includes('ái'));
+  assert.equal(words.find(w => w.simp === '学习').forms[0].en, false);
+  const pos = words.flatMap(w => w.forms.flatMap(f => f.hanviet));
+  assert.ok(pos.filter(r => r.length === 0).length / pos.length < 0.01, 'thiếu âm Hán Việt quá 1%');
+});
