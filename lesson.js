@@ -43,3 +43,17 @@ export function makeQuiz(lessonWords, pool, { voice }) {
 // Phần trăm 0–90 cho thanh loading. total = 0: không biết tổng, tăng dần nhưng không chạm 90.
 export const downloadProgress = (received, total) =>
   total > 0 ? 90 * Math.min(received / total, 1) : 90 * received / (received + 300000);
+
+// Giọng đọc tốt nhất: zh-CN trước zh-TW trước zh-HK (tiếng Quảng); trong cùng vùng ưu tiên bản Enhanced/Premium,
+// giọng mạng (Google, Microsoft Natural), rồi Tingting, Yu-shu, Li-Mu, Lili. Nhóm giọng Eloquence của Apple (Eddy, Flo…) nghe rè: để cuối.
+const GOOD = [/premium|enhanced|nâng cao|cao cấp/i, /google|natural|neural/i, /tingting/i, /yu-shu/i, /li-mu/i, /lili/i];
+const BAD = /^(Eddy|Flo|Grandma|Grandpa|Reed|Rocko|Sandy|Shelley)\b/;
+export function pickVoice(voices) {
+  const score = v => {
+    const lang = v.lang.replace('_', '-');
+    const base = /^(zh-CN|zh-Hans|cmn)/i.test(lang) ? 0 : /^zh-(TW|Hant)/i.test(lang) ? 100 : 400;
+    const good = GOOD.findIndex(r => r.test(v.name));
+    return base + (BAD.test(v.name) ? 300 : good < 0 ? GOOD.length : good);
+  };
+  return voices.filter(v => /^(zh|cmn|yue)/i.test(v.lang)).sort((a, b) => score(a) - score(b))[0] ?? null;
+}

@@ -131,7 +131,7 @@ Không lưu gì; tải lại trang là bắt đầu lại.
 
 ### Phát âm
 
-`speechSynthesis` với `lang = "zh-CN"`. Chọn giọng: ưu tiên `zh-CN`, sau đó bất kỳ giọng `zh*`. Danh sách giọng có thể chưa có ngay: chờ sự kiện `voiceschanged` tối đa 1 giây. Mọi lần đọc đều do người dùng bấm (yêu cầu của iOS); câu `"listen"` tự đọc khi mở, và câu nào cũng được mở bằng một cú bấm ("Làm kiểm tra" hoặc "Tiếp").
+`speechSynthesis` với `lang = "zh-CN"`. Chọn giọng (`pickVoice` trong `lesson.js`): `zh-CN` trước `zh-TW` trước `zh-HK`; trong cùng vùng ưu tiên bản Enhanced/Premium, giọng mạng (Google, Microsoft Natural), rồi Tingting, Yu-shu, Li-Mu, Lili; nhóm giọng Eloquence của Apple (Eddy, Flo, Grandma, Grandpa, Reed, Rocko, Sandy, Shelley) nghe rè nên xếp cuối. Danh sách giọng có thể chưa có ngay: chờ sự kiện `voiceschanged` tối đa 1 giây. Mọi lần đọc đều do người dùng bấm (yêu cầu của iOS); câu `"listen"` tự đọc khi mở, và câu nào cũng được mở bằng một cú bấm ("Làm kiểm tra" hoặc "Tiếp").
 
 ## 7. Xử lý lỗi
 

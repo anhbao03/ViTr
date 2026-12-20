@@ -133,3 +133,17 @@ test('downloadProgress', () => {
   assert.equal(downloadProgress(300000, 0), 45);
   assert.ok(downloadProgress(1e9, 0) < 90);
 });
+
+import { pickVoice } from './lesson.js';
+
+test('pickVoice', () => {
+  const v = (name, lang) => ({ name, lang });
+  const apple = [v('Eddy (Chinese (China mainland))', 'zh-CN'), v('Flo (Chinese (China mainland))', 'zh-CN'),
+    v('Li-Mu', 'zh-CN'), v('Meijia', 'zh-TW'), v('Sinji', 'zh-HK'), v('Tingting', 'zh-CN'), v('Yu-shu', 'zh-CN')];
+  assert.equal(pickVoice(apple).name, 'Tingting');
+  assert.equal(pickVoice([...apple, v('Tingting (Enhanced)', 'zh-CN')]).name, 'Tingting (Enhanced)');
+  assert.equal(pickVoice([v('Google US English', 'en-US'), v('Google 普通话（中国大陆）', 'zh-CN'), ...apple]).name, 'Google 普通话（中国大陆）');
+  assert.equal(pickVoice([v('Eddy (Chinese (Taiwan))', 'zh-TW'), v('Meijia', 'zh-TW')]).name, 'Meijia');
+  assert.equal(pickVoice([v('Sinji', 'zh-HK'), v('Eddy (Chinese (China mainland))', 'zh-CN')]).name, 'Eddy (Chinese (China mainland))');
+  assert.equal(pickVoice([v('Samantha', 'en-US')]), null);
+});

@@ -1,4 +1,4 @@
-import { pickWords, shortMeaning, hanvietText, makeQuiz, downloadProgress } from './lesson.js';
+import { pickWords, shortMeaning, hanvietText, makeQuiz, downloadProgress, pickVoice } from './lesson.js';
 
 let words = [];    // toàn bộ words.json, nạp một lần ở màn loading
 let voice = null;  // giọng zh chọn được, null nếu máy không có
@@ -33,11 +33,7 @@ async function loadWords(onProgress) {
 
 function initVoice() {
   if (!('speechSynthesis' in window)) return Promise.resolve(null);
-  const pick = () => {
-    const vs = speechSynthesis.getVoices();
-    const lang = v => v.lang.replace('_', '-');
-    return vs.find(v => lang(v) === 'zh-CN') || vs.find(v => lang(v).startsWith('zh')) || null;
-  };
+  const pick = () => pickVoice(speechSynthesis.getVoices());
   return new Promise(resolve => {
     const done = () => resolve(voice = pick());
     if (speechSynthesis.getVoices().length) return done();
