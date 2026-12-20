@@ -4,7 +4,7 @@
 
 **Goal:** Web app tĩnh: mở app là màn loading (nền và icon minh họa Sài Gòn × Tử Cấm Thành, thanh tiến độ), tới 100% tự vào học; chọn một cấp HSK1…HSK5 (chuẩn mới 2021), tạo bài 10 thẻ từ + 10 câu trắc nghiệm, có pinyin, âm Hán Việt, nghĩa tiếng Việt và phát âm.
 
-**Architecture:** Script Node chạy một lần ghép danh sách HSK + CVDICT + Unihan thành `words.json`. App là HTML/CSS/JS thuần: `lesson.js` chứa logic thuần (dùng chung cho trình duyệt và test), `app.js` điều khiển giao diện và giọng đọc `speechSynthesis`. Ảnh nền và icon là SVG tự vẽ trong `assets/`.
+**Architecture:** Script Node chạy một lần ghép danh sách HSK + CVDICT + âm Hán Việt (Thiều Chửu, dự phòng Unihan) thành `words.json`. App là HTML/CSS/JS thuần: `lesson.js` chứa logic thuần (dùng chung cho trình duyệt và test), `app.js` điều khiển giao diện và giọng đọc `speechSynthesis`. Ảnh nền và icon là SVG tự vẽ trong `assets/`.
 
 **Tech Stack:** HTML, CSS, JavaScript ES modules; Node ≥ 18 (chỉ thư viện chuẩn, `node:test`, `node:assert`); `python3 -m http.server` để chạy thử.
 
@@ -21,7 +21,7 @@ Mọi đường dẫn bên dưới tính từ thư mục gốc dự án `hoc-tie
 - `data/raw/` nằm trong `.gitignore`, không deploy.
 - Giao diện tiếng Việt. Chữ trên nút: "Tạo bài", "Tiếp", "Làm kiểm tra", "Bài mới", "Đổi cấp", "Thử lại".
 - Không lưu gì giữa các lần mở trang.
-- Người dùng đã đồng ý: tải 3 file nguồn ở Task 1 Step 1 (complete.json 9,8 MB, CVDICT.u8 10,8 MB, Unihan.zip 8,3 MB) và dùng git cục bộ (`git init` trong `hoc-tieng-trung/`, commit sau mỗi task, không push).
+- Người dùng đã đồng ý: tải 4 file nguồn ở Task 1 Step 1 (complete.json 9,8 MB, CVDICT.u8 10,8 MB, Unihan.zip 8,3 MB, TudienThienChuu.tab 2,05 MB) và dùng git cục bộ (`git init` trong `hoc-tieng-trung/`, commit sau mỗi task, không push).
 
 ## Review Focus
 
@@ -29,7 +29,7 @@ Mọi đường dẫn bên dưới tính từ thư mục gốc dự án `hoc-tie
 - Từ đồng nghĩa: nhiều từ cùng `shortMeaning` → câu `"meaning"` không được có hai lựa chọn hiển thị giống nhau (test ở Task 2).
 - Bấm đáp án hai lần liên tiếp → chỉ lần đầu được tính điểm (kiểm tra bằng tay ở Task 4).
 - Bấm 🔊 liên tục → câu đang đọc bị dừng, không đọc chồng hay xếp hàng (kiểm tra bằng tay ở Task 4).
-- Chữ không có âm Unihan, nghĩa chỉ có tiếng Anh → hiện `?` và nhãn `EN`, không vỡ giao diện (test `hanvietText` ở Task 2, kiểm tra bằng tay ở Task 4).
+- Chữ không có âm Hán Việt, nghĩa chỉ có tiếng Anh → hiện `?` và nhãn `EN`, không vỡ giao diện (test `hanvietText` ở Task 2, kiểm tra bằng tay ở Task 4).
 
 ---
 
@@ -43,8 +43,9 @@ Mọi đường dẫn bên dưới tính từ thư mục gốc dự án `hoc-tie
 - Produces (`scripts/build-data.mjs`, ES module, `main()` chỉ chạy khi gọi trực tiếp `node scripts/build-data.mjs`):
   - `pinyinKey(numeric: string): string`: bỏ khoảng trắng, `u:` và `ü` → `v`, **giữ chữ hoa/thường**.
   - `parseCvdict(text: string): Map<string, Array<{trad, simp, key, vi: string[]}>>`: khóa là chữ giản thể, giữ thứ tự dòng, bỏ dòng `#` và dòng trống.
-  - `parseUnihan(text: string): Map<string, string[]>`: chữ → các âm `kVietnamese` (tách theo khoảng trắng).
-  - `buildWords(hsk: object[], cvdict, unihan): Word[]`, với `Word = { simp, level, forms: [{ trad, pinyin, hanviet: string[][], vi: string[], en: boolean }] }`. Lọc, gán cấp, thứ tự ghép CVDICT, tra âm Hán Việt theo chữ phồn thể: đúng như spec §4.
+  - `parseUnihan(text: string): Map<string, string[]>`: chữ → các âm `kVietnamese` (tách theo khoảng trắng); chỉ xét dòng bắt đầu bằng `U+`.
+  - `parseThieuChuu(text: string): Map<string, string[]>`: chữ → các âm, theo định dạng ở spec §4.4.
+  - `buildWords(hsk: object[], cvdict, thieuChuu, unihan): Word[]`, với `Word = { simp, level, forms: [{ trad, pinyin, hanviet: string[][], vi: string[], en: boolean }] }`. Lọc, gán cấp, thứ tự ghép CVDICT, thứ tự tra âm Hán Việt (Thiều Chửu giản thể → Thiều Chửu phồn thể → Unihan phồn thể): đúng như spec §4.
   - `words.json`: mảng `Word`.
 
 - [ ] **Step 1: Tải dữ liệu nguồn và kiểm tra định dạng**
@@ -55,6 +56,7 @@ curl -L -o data/raw/complete.json https://raw.githubusercontent.com/drkameleon/c
 curl -L -o data/raw/CVDICT.u8 https://github.com/ph0ngp/CVDICT/raw/refs/heads/main/CVDICT.u8
 curl -L -o data/raw/Unihan.zip https://www.unicode.org/Public/UCD/latest/ucd/Unihan.zip
 unzip -o data/raw/Unihan.zip -d data/raw/unihan
+curl -L -o data/raw/TudienThienChuu.tab https://raw.githubusercontent.com/catusf/tudien/refs/heads/master/dict/TudienThienChuu.tab
 head -c 800 data/raw/complete.json; echo
 grep -v '^#' data/raw/CVDICT.u8 | head -3
 grep -h 'kVietnamese' data/raw/unihan/*.txt | head -3
@@ -70,7 +72,7 @@ Chạy `git init` trong `hoc-tieng-trung/` (nếu chưa có `.git`). Tạo `.git
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { pinyinKey, parseCvdict, parseUnihan, buildWords } from './scripts/build-data.mjs';
+import { pinyinKey, parseCvdict, parseUnihan, parseThieuChuu, buildWords } from './scripts/build-data.mjs';
 
 test('pinyinKey', () => {
   assert.equal(pinyinKey('nu:3 er2'), 'nv3er2');
@@ -90,17 +92,29 @@ test('parseUnihan', () => {
   assert.deepEqual(m.get('行'), ['hành', 'hàng']);
 });
 
+test('parseThieuChuu', () => {
+  const m = parseThieuChuu('丁\tđinh|chênh<br>1. Can Ðinh\n东\tđông<br>1. Phương đông\n愛慕\tái mộ<br>x\n');
+  assert.deepEqual(m.get('丁'), ['đinh', 'chênh']);
+  assert.deepEqual(m.get('东'), ['đông']);
+  assert.equal(m.has('愛慕'), false);
+});
+
 test('buildWords', () => {
   const f = (traditional, pinyin, numeric, meanings) => ({ traditional, transcriptions: { pinyin, numeric }, meanings });
   const hsk = [
     { simplified: '爱', level: ['new-2', 'old-1'], forms: [f('愛', 'ài', 'ai4', ['love'])] },
     { simplified: '猫', level: ['new-3', 'new-1'], forms: [f('貓', 'māo', 'mao1', ['cat'])] },
+    { simplified: '学习', level: ['new-1'], forms: [f('學習', 'xué xí', 'xue2 xi2', ['study'])] },
     { simplified: '龘', level: ['new-7'], forms: [f('龘', 'dá', 'da2', ['dragon'])] },
   ];
-  const w = buildWords(hsk, parseCvdict('愛 爱 [Ai4] /họ Ái/\n愛 爱 [ai4] /yêu/\n'), parseUnihan('U+611B\tkVietnamese\tái\n'));
-  assert.equal(w.length, 2);
+  const cv = parseCvdict('愛 爱 [Ai4] /họ Ái/\n愛 爱 [ai4] /yêu/\n學習 学习 [xue2 xi2] /học tập/\n');
+  const tc = parseThieuChuu('爱\tái<br>x\n習\ttập<br>x\n');
+  const uh = parseUnihan('U+611B\tkVietnamese\tái\nU+5B78\tkVietnamese\thọc\nU+7FD2\tkVietnamese\tnôm\n');
+  const w = buildWords(hsk, cv, tc, uh);
+  assert.equal(w.length, 3);
   assert.deepEqual(w[0], { simp: '爱', level: 2, forms: [{ trad: '愛', pinyin: 'ài', hanviet: [['ái']], vi: ['yêu'], en: false }] });
   assert.deepEqual(w[1], { simp: '猫', level: 1, forms: [{ trad: '貓', pinyin: 'māo', hanviet: [[]], vi: ['cat'], en: true }] });
+  assert.deepEqual(w[2].forms[0].hanviet, [['học'], ['tập']]);
 });
 
 test('words.json', () => {
@@ -109,6 +123,8 @@ test('words.json', () => {
   assert.ok(words.every(w => w.level >= 1 && w.level <= 5));
   assert.ok(words.find(w => w.simp === '爱').forms[0].hanviet[0].includes('ái'));
   assert.equal(words.find(w => w.simp === '学习').forms[0].en, false);
+  const pos = words.flatMap(w => w.forms.flatMap(f => f.hanviet));
+  assert.ok(pos.filter(r => r.length === 0).length / pos.length < 0.01, 'thiếu âm Hán Việt quá 1%');
 });
 ```
 
@@ -119,7 +135,7 @@ Expected: FAIL (không tìm thấy `./scripts/build-data.mjs`).
 
 - [ ] **Step 4: Viết `scripts/build-data.mjs`**
 
-Bốn hàm theo Interfaces. `main()` đọc `data/raw/complete.json`, `data/raw/CVDICT.u8`, mọi `data/raw/unihan/Unihan*.txt` (nối lại rồi đưa vào `parseUnihan`), ghi `words.json` (JSON không thụt lề), in số từ mỗi cấp, số form có `en: true`, số chữ không có âm Hán Việt. Kiểm tra chạy trực tiếp: `import.meta.url === pathToFileURL(process.argv[1]).href`.
+Năm hàm theo Interfaces. `main()` đọc `data/raw/complete.json`, `data/raw/CVDICT.u8`, `data/raw/TudienThienChuu.tab`, mọi `data/raw/unihan/Unihan*.txt` (nối lại rồi đưa vào `parseUnihan`), ghi `words.json` (JSON không thụt lề), in số từ mỗi cấp, số form có `en: true`, số chữ không có âm Hán Việt. Kiểm tra chạy trực tiếp: `import.meta.url === pathToFileURL(process.argv[1]).href`.
 
 - [ ] **Step 5: Sinh dữ liệu**
 
@@ -129,13 +145,13 @@ Expected: in 5 dòng số từ, gần HSK1 500, HSK2 772, HSK3 973, HSK4 1.000, 
 - [ ] **Step 6: Chạy test, xác nhận đạt**
 
 Run: `node test.mjs`
-Expected: 5 test PASS.
+Expected: 6 test PASS.
 
 - [ ] **Step 7: Commit**
 
 ```bash
 git add .gitignore docs scripts/build-data.mjs test.mjs words.json
-git commit -m "feat: build words.json from HSK, CVDICT and Unihan"
+git commit -m "feat: build words.json from HSK, CVDICT, Thieu Chuu and Unihan"
 ```
 
 ---
@@ -214,7 +230,7 @@ Expected: FAIL (không tìm thấy `./lesson.js`). Import lỗi làm cả file d
 - [ ] **Step 4: Chạy test, xác nhận đạt**
 
 Run: `node test.mjs`
-Expected: 9 test PASS.
+Expected: 10 test PASS.
 
 - [ ] **Step 5: Commit**
 
@@ -261,12 +277,12 @@ test('downloadProgress', () => {
 Run: `node test.mjs`
 Expected: FAIL (`downloadProgress` không được export).
 
-- [ ] **Step 3: Thêm `downloadProgress` vào `lesson.js`.** Chạy `node test.mjs`, mong đợi 10 test PASS.
+- [ ] **Step 3: Thêm `downloadProgress` vào `lesson.js`.** Chạy `node test.mjs`, mong đợi 11 test PASS.
 
 - [ ] **Step 4: Vẽ `assets/bg.svg` và `assets/icon.svg`** theo mục "Màn hình loading" của spec: bố cục, màu, `viewBox`, `preserveAspectRatio`. SVG viết tay: hình khối phẳng, gradient, không nhúng ảnh raster, không dùng font ngoài. Kiểm tra: `wc -c assets/bg.svg` dưới 30000; mở từng file trên trình duyệt, nhận ra được ba công trình Sài Gòn và mái Ngọ Môn; icon thu về 32px vẫn nhận ra.
 
 - [ ] **Step 5: Viết `index.html`, `style.css` và phần loading của `app.js`**
-  - `index.html`: `lang="vi"`, `<meta name="viewport" content="width=device-width, initial-scale=1">`, `<link rel="icon" href="assets/icon.svg" type="image/svg+xml">`, `<script type="module" src="app.js">`. Các vùng màn hình: loading, chọn cấp, thẻ, trắc nghiệm, kết quả. Chân trang đúng câu: `Dữ liệu: CVDICT (CC BY-SA 4.0), CC-CEDICT (CC BY-SA 4.0), complete-hsk-vocabulary (MIT), Unicode Unihan (Unicode License v3).`
+  - `index.html`: `lang="vi"`, `<meta name="viewport" content="width=device-width, initial-scale=1">`, `<link rel="icon" href="assets/icon.svg" type="image/svg+xml">`, `<script type="module" src="app.js">`. Các vùng màn hình: loading, chọn cấp, thẻ, trắc nghiệm, kết quả. Chân trang đúng câu: `Dữ liệu: CVDICT (CC BY-SA 4.0), CC-CEDICT (CC BY-SA 4.0), complete-hsk-vocabulary (MIT), Từ điển Thiều Chửu (CC0), Unicode Unihan (Unicode License v3).`
   - Màn loading: theo spec, với `<progress max="100">` và chữ `Đang tải… N%`.
   - Khi mở trang: chạy `loadWords` (0–90%) rồi `initVoice` (90–100%). Đợi đủ ít nhất 1 giây tính từ lúc mở, mờ dần 300 ms, rồi gọi `showLevel()`.
   - Lỗi tải: dừng thanh tiến độ, hiện `Không tải được dữ liệu` kèm nút `Thử lại`; bấm thì tải lại từ 0%.
@@ -322,7 +338,7 @@ Run: `python3 -m http.server 8000` trong `hoc-tieng-trung/`, mở `http://localh
 - [ ] **Step 5: Chạy lại toàn bộ test**
 
 Run: `node test.mjs`
-Expected: 10 test PASS.
+Expected: 11 test PASS.
 
 - [ ] **Step 6: Commit**
 

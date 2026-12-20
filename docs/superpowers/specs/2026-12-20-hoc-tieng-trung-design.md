@@ -28,7 +28,8 @@ Ngoài phạm vi (để sau):
 |---|---|---|---|
 | [complete-hsk-vocabulary](https://github.com/drkameleon/complete-hsk-vocabulary) `complete.json` | Danh sách từ, cấp, phồn thể, pinyin, nghĩa tiếng Anh dự phòng | MIT | `data/raw/complete.json` |
 | [CVDICT](https://github.com/ph0ngp/CVDICT) `CVDICT.u8` | Nghĩa tiếng Việt | CC BY-SA 4.0 | `data/raw/CVDICT.u8` |
-| [Unicode Unihan](https://www.unicode.org/Public/UCD/latest/ucd/Unihan.zip) | Âm Hán Việt (`kVietnamese`) | Unicode License v3 | giải nén vào `data/raw/unihan/` |
+| [Từ điển Thiều Chửu](https://github.com/catusf/tudien) `dict/TudienThienChuu.tab` | Âm Hán Việt (nguồn chính) | CC0 | `data/raw/TudienThienChuu.tab` |
+| [Unicode Unihan](https://www.unicode.org/Public/UCD/latest/ucd/Unihan.zip) | Âm Hán Việt dự phòng (`kVietnamese`) | Unicode License v3 | giải nén vào `data/raw/unihan/` |
 
 `data/raw/` nằm trong `.gitignore` và không deploy.
 
@@ -43,7 +44,11 @@ Chạy: `node scripts/build-data.mjs`. Chỉ dùng thư viện chuẩn của Nod
    - Chuẩn hóa pinyin số để so khớp: bỏ khoảng trắng, `u:` và `ü` → `v`. **Giữ phân biệt chữ hoa/thường**, để mục tên riêng (`Ai4`) không lẫn với từ thường (`ai4`).
    - Thứ tự khớp: (a) giản thể + phồn thể + pinyin; (b) giản thể + pinyin; (c) chỉ giản thể, lấy mục đầu tiên có pinyin viết thường.
    - Không khớp: dùng nghĩa tiếng Anh, đặt `en: true`.
-4. **Âm Hán Việt.** Đọc mọi file `data/raw/unihan/Unihan*.txt`, lấy dòng `U+XXXX<TAB>kVietnamese<TAB>âm1 âm2…`. Với mỗi chữ trong **chữ phồn thể** của form, lấy danh sách âm; chữ không có âm → `[]`.
+4. **Âm Hán Việt.** Lý do có hai nguồn: Unihan 18.0 chỉ có `kVietnamese` cho 8.306 chữ, thiếu 444/1.713 chữ của HSK1–HSK5 (kể cả 愛, 爸, 北), và lẫn âm Nôm.
+   - **Thiều Chửu** (`data/raw/TudienThienChuu.tab`): mỗi dòng `chữ<TAB>âm1|âm2<br>giải nghĩa…`. Lấy phần trước `<br>` đầu tiên, tách theo `|`. Chỉ giữ dòng có khóa đúng một chữ. Khóa có thể là giản thể hoặc phồn thể.
+   - **Unihan** (dự phòng): đọc mọi file `data/raw/unihan/Unihan*.txt`, chỉ xét dòng bắt đầu bằng `U+`, lấy `U+XXXX<TAB>kVietnamese<TAB>âm1 âm2…`.
+   - Với chữ thứ i của form: Thiều Chửu theo chữ giản thể thứ i → Thiều Chửu theo chữ phồn thể thứ i → Unihan theo chữ phồn thể thứ i → `[]`. Lấy nguồn đầu tiên có âm, không gộp.
+   - Đo trên dữ liệu thật: còn 28/8.594 vị trí chữ (0,33%, 11 chữ) không có âm.
 5. **In thống kê:** số từ mỗi cấp, số form dùng nghĩa tiếng Anh, số chữ không có âm Hán Việt.
 
 ### Định dạng `words.json`
@@ -66,7 +71,7 @@ Chạy: `node scripts/build-data.mjs`. Chỉ dùng thư viện chuẩn của Nod
 ]
 ```
 
-- `hanviet`: mỗi phần tử ứng với một chữ phồn thể, chứa mọi âm Unihan của chữ đó.
+- `hanviet`: mỗi phần tử ứng với một chữ phồn thể, chứa mọi âm Hán Việt của chữ đó theo thứ tự nguồn ở §4.
 - `vi`: nghĩa tiếng Việt; nếu `en: true` thì đây là nghĩa tiếng Anh.
 
 ## 5. Cấu trúc app
@@ -145,10 +150,10 @@ Kiểm tra bằng tay: mở trên Chrome máy tính và Safari iPhone, làm hế
 
 ## 9. Giấy phép và ghi nguồn
 
-`words.json` có dữ liệu từ CVDICT nên theo **CC BY-SA 4.0**. Chân trang ghi: CVDICT (CC BY-SA 4.0), CC-CEDICT (CC BY-SA 4.0), complete-hsk-vocabulary (MIT), Unicode Unihan (Unicode License v3). Mã nguồn app không bị ràng buộc bởi CC BY-SA.
+`words.json` có dữ liệu từ CVDICT nên theo **CC BY-SA 4.0**. Chân trang ghi: CVDICT (CC BY-SA 4.0), CC-CEDICT (CC BY-SA 4.0), complete-hsk-vocabulary (MIT), Từ điển Thiều Chửu (CC0), Unicode Unihan (Unicode License v3). Mã nguồn app không bị ràng buộc bởi CC BY-SA.
 
 ## 10. Rủi ro đã biết
 
-- Âm Hán Việt của Unihan lẫn một số âm Nôm và có khoảng 166 giá trị đã được báo sai (Unicode L2/23-251). Phase 1 hiện mọi âm, không tự chọn.
+- Bản số hóa Thiều Chửu thiếu một số mục từ (一, 你, 部, 步…). Các chữ này lấy âm từ Unihan, có thể ra âm Nôm (ví dụ 你 → nể, 吧 → và). Unihan còn có khoảng 166 giá trị đã được báo sai (Unicode L2/23-251). Phase 1 hiện mọi âm, không tự chọn.
 - Nghĩa CVDICT được dịch máy (GPT-4o) từ CC-CEDICT rồi sửa tay một phần, có thể còn lỗi.
 - Chất lượng giọng đọc trình duyệt khác nhau tùy máy.
