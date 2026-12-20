@@ -94,8 +94,8 @@ function showCard() {
     ${wordInfo(w)}
     <div class="row">${audioBtns(w.simp)}</div>
     ${voice ? '' : NO_VOICE}
-    <button id="next" class="primary">${last ? 'Làm kiểm tra' : 'Tiếp'}</button>`;
-  $('next').onclick = () => (last ? startQuiz() : (step++, showCard()));
+    <button id="card-next" class="primary">${last ? 'Làm kiểm tra' : 'Tiếp'}</button>`;
+  $('card-next').onclick = () => (last ? startQuiz() : (step++, showCard()));
   show('card');
 }
 
@@ -129,8 +129,8 @@ function answer(i) {
   if (i === q.answer) score++;
   else { btns[i].classList.add('wrong'); wrong.push(q.word); }
   const last = step === quiz.length - 1;
-  $('info').innerHTML = `${wordInfo(q.word)}<button id="next" class="primary">${last ? 'Xem kết quả' : 'Tiếp'}</button>`;
-  $('next').onclick = () => (last ? showResult() : (step++, showQuestion()));
+  $('info').innerHTML = `${wordInfo(q.word)}<button id="quiz-next" class="primary">Tiếp</button>`;
+  $('quiz-next').onclick = () => (last ? showResult() : (step++, showQuestion()));
 }
 
 function showResult() {
