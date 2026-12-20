@@ -16,9 +16,10 @@ Trong phase 1:
 - Bài học: 10 thẻ, sau đó 10 câu trắc nghiệm về chính 10 từ đó.
 - Phát âm bằng giọng có sẵn của trình duyệt.
 - Tra từ Việt → Trung trên toàn bộ CVDICT (thêm sau, xem §6 "Tra từ").
+- Ôn tập từ đã học (thêm sau, xem §6 "Ôn tập"): lưu trong `localStorage` của trình duyệt, không gửi đi đâu. Mỗi từ bị xóa khi đã ôn 2 lần hoặc đã lưu 24 giờ, cái nào đến trước.
 
 Ngoài phạm vi (để sau):
-- Lưu tiến độ (khi cần: `localStorage`, vẫn không cần server).
+- Lưu tiến độ lâu dài, đồng bộ giữa các máy, thống kê học tập.
 - HSK6 đến HSK9 của chuẩn mới; danh sách từ theo chuẩn HSK cũ.
 - Chụp ảnh và dịch (add-on: thêm một hàm `/api/analyze` gọi Claude, không đụng phần học).
 - Chạy offline (service worker), flashcard lặp lại ngắt quãng (SRS), giọng đọc cloud.
@@ -107,19 +108,28 @@ Không framework, không bundler, không dependency. Chạy thử: `python3 -m h
   - `options`: 4 từ có `simp` đôi một khác nhau, gồm từ đúng và 3 từ sai lấy ngẫu nhiên từ `pool` (cùng cấp). Với `"meaning"`, 3 từ sai phải có `shortMeaning` khác từ đúng và khác nhau.
   - `answer`: vị trí đáp án đúng trong `options`.
 - `downloadProgress(received, total)`: phần trăm 0–90 cho thanh loading theo quy tắc ở mục "Màn hình loading" (`total = 0` nghĩa là không biết tổng).
+- Ôn tập (§6 "Ôn tập"), mọi hàm trả mảng mới, không sửa mảng đầu vào. Một mục là `{ simp, savedAt, reviews }` (`savedAt`: mili giây kể từ epoch; `reviews`: 0 hoặc 1).
+  - `REVIEW_TTL = 86400000` (24 giờ), `REVIEW_MAX = 2`.
+  - `addLearned(list, simps, now)`: mỗi `simp` bỏ mục cũ (nếu có) rồi thêm `{ simp, savedAt: now, reviews: 0 }` ở cuối.
+  - `recordReview(list, simp)`: tăng `reviews` của từ đó thêm 1; mục đạt `REVIEW_MAX` bị bỏ.
+  - `pruneReview(list, known, now)`: chỉ giữ mục đúng dạng (`simp` là chuỗi có trong Set `known`, `savedAt` là số hữu hạn, `reviews` là số nguyên 0 ≤ `reviews` < `REVIEW_MAX`) và `now - savedAt < REVIEW_TTL`.
+  - `reviewBatch(list, n = 10)`: `simp` của n mục có `savedAt` nhỏ nhất (sắp hết hạn trước).
+  - `reviewStore(storage, key = 'vitr.review')`: bọc một đối tượng kiểu `localStorage` (hoặc `null`). Trả `{ load(), save(list), clear() }`:
+    - `load()`: đọc và `JSON.parse`; không phải mảng, JSON hỏng hoặc `getItem` ném lỗi → `[]`. Chưa lọc: app gọi `pruneReview` sau đó.
+    - `save(list)` và `clear()` trả trạng thái: `'ok'`, `'full'` (lỗi `QuotaExceededError` hoặc `NS_ERROR_DOM_QUOTA_REACHED`) hoặc `'blocked'` (`storage` là `null` hoặc lỗi khác). `clear()` xóa khóa rồi ghi `[]` để biết bộ nhớ còn đầy không.
 
 ## 6. Luồng màn hình (`app.js`)
 
 0. **Loading** (mở app là vào màn này): xem mục "Màn hình loading" bên dưới. Đạt 100% thì tự chuyển sang màn chọn cấp.
-1. **Chọn cấp**: 5 nút HSK1, HSK2, HSK3, HSK4, HSK5 (chọn một), nút "Tạo bài". Dữ liệu đã nằm sẵn trong bộ nhớ từ màn loading.
+1. **Chọn cấp**: 5 nút HSK1, HSK2, HSK3, HSK4, HSK5 (chọn một), nút "Tạo bài". Dữ liệu đã nằm sẵn trong bộ nhớ từ màn loading. Nếu danh sách ôn có từ: thêm nút "Ôn tập (N từ)" dưới "Tạo bài".
 2. **Thẻ từ** (1/10 … 10/10): chữ giản thể (kèm phồn thể nếu khác), rồi với mỗi form: pinyin, âm Hán Việt, nghĩa (nhãn `EN` nếu `en: true`). Có nút 🔊 (tốc độ 1.0), 🐢 (0.6) và "Tiếp". Sau thẻ 10 là nút "Làm kiểm tra".
 3. **Trắc nghiệm** (1/10 … 10/10):
    - Câu `"meaning"`: hiện chữ Hán, 4 lựa chọn là nghĩa.
    - Câu `"listen"`: tự đọc khi mở câu, có nút 🔊 nghe lại; 4 lựa chọn là chữ Hán.
    - Bấm chọn: tô xanh đáp án đúng, tô đỏ nếu chọn sai, hiện đầy đủ thông tin từ, nút "Tiếp".
-4. **Kết quả**: điểm x/10, danh sách từ làm sai, nút "Bài mới" (cùng cấp) và "Đổi cấp".
+4. **Kết quả**: điểm x/10, danh sách từ làm sai, nút "Bài mới" (cùng cấp) và "Đổi cấp". Vào màn này sau một bài học thì lưu cả 10 từ của bài vào danh sách ôn (bỏ bài giữa chừng thì không lưu).
 
-Không lưu gì; tải lại trang là bắt đầu lại.
+Ngoài danh sách ôn, app không lưu gì; tải lại trang là về màn chọn cấp.
 
 ### Tra từ
 
@@ -127,6 +137,18 @@ Không lưu gì; tải lại trang là bắt đầu lại.
 - `dict.json` = `{ hv: {chữ: "âm/âm"}, rows: [[giản, phồn hoặc "", pinyin có dấu, "nghĩa/nghĩa"]] }`: mọi mục CVDICT (122.596), nghĩa làm sạch như §4 (`cleanVi`, bỏ chuỗi "biến thể" khi còn nghĩa khác), khoảng 11 MB, nén khoảng 3,8 MB. Tải lần đầu mở 🔍, hiện "Đang tải từ điển…"; lỗi thì báo và cho gõ lại để thử lại.
 - `searchVi(index, query, hsk, limit = 30)` trong `lesson.js`: so khớp bỏ dấu (NFD, bỏ dấu, đ → d) trên từng nghĩa. Hạng: trùng cả nghĩa > đầu nghĩa > một từ trong nghĩa > đầu từ (đang gõ dở). Gõ có dấu thì khớp đúng dấu xếp trên khớp bỏ dấu. Ngang hạng: tên riêng/họ/biến thể sau, nghĩa đứng trước trên, cấp HSK thấp trên, từ ngắn trên.
 - Mỗi kết quả: chữ giản thể (kèm phồn thể nếu khác), nhãn HSK nếu có, pinyin, âm Hán Việt (`hvText`, chữ không có âm hiện "?"), 3 nghĩa đầu, nút 🔊 và 🐢.
+
+### Ôn tập
+
+- **Danh sách ôn** nằm trong bộ nhớ của app (biến trong `app.js`) và được ghi vào `localStorage` khóa `vitr.review` mỗi khi đổi. Lúc khởi động: `load()` rồi `pruneReview` với Set `simp` của `words.json` (từ không còn trong dữ liệu bị bỏ). Mỗi lần hiện màn chọn cấp hoặc bắt đầu ôn: `pruneReview` lại với `Date.now()`.
+- **Lưu**: xong bài học (vào màn kết quả) → `addLearned` với 10 từ của bài. Học lại một từ đang có trong danh sách thì đặt lại hạn 24 giờ và số lần ôn về 0.
+- **Một lượt ôn**: bấm "Ôn tập (N từ)" → trắc nghiệm `makeQuiz` trên `reviewBatch(list, 10)`; đáp án nhiễu lấy từ toàn bộ `words.json` (từ ôn có thể thuộc nhiều cấp). Trả lời một câu, đúng hay sai, là `recordReview` cho từ đó và ghi ngay, nên bỏ giữa chừng vẫn tính các câu đã trả lời. Không có khoảng nghỉ tối thiểu giữa hai lần ôn.
+- **Kết quả lượt ôn**: dùng màn kết quả, điểm x/N, nút "Ôn tiếp (N từ)" nếu còn từ và "Về trang chính" (màn chọn cấp). Không có "Bài mới"/"Đổi cấp".
+- **Lỗi ghi** (`save`/`clear` trả khác `'ok'`): nút ⚠️ cố định góc trên bên phải, bên trái nút 🔍, hiện ở mọi màn trừ loading và trắc nghiệm. Lần ghi sau trả `'ok'` thì ⚠️ ẩn. Bấm ⚠️ mở `<dialog>`:
+  - `'full'`, danh sách có từ: "Bộ nhớ đầy, chưa lưu được các từ vừa học. Ôn tập để giải phóng bớt, hoặc xóa dữ liệu đã học." Nút "Ôn tập (N từ)" (đóng hộp, vào lượt ôn), "Xóa dữ liệu đã học" (hỏi `confirm("Xóa N từ đã lưu? Không hoàn tác được.")`, đồng ý thì danh sách = `[]` và `clear()`), "Đóng".
+  - `'full'`, danh sách rỗng (thường là sau khi xóa): "Dữ liệu khác trên trang này chiếm hết bộ nhớ. App đã xóa phần của mình nhưng vẫn không lưu được." Chỉ có "Đóng".
+  - `'blocked'`: "Trình duyệt không cho lưu. Danh sách ôn chỉ giữ tới khi tải lại trang." Chỉ có "Đóng".
+- Khi ghi lỗi, danh sách trong bộ nhớ vẫn dùng được: học, ôn và tra từ chạy bình thường cho tới khi tải lại trang.
 
 ### Màn hình loading
 
@@ -150,6 +172,8 @@ Không lưu gì; tải lại trang là bắt đầu lại.
 | Máy không có giọng tiếng Trung | Ẩn nút 🔊/🐢, `makeQuiz` nhận `voice: false`, hiện một dòng thông báo |
 | Chữ không có âm Hán Việt | Hiện `?` ở chữ đó |
 | Không có nghĩa tiếng Việt | Hiện nghĩa tiếng Anh, có nhãn `EN` |
+| `vitr.review` hỏng hoặc sai dạng | `load()` ra `[]` hoặc `pruneReview` bỏ mục sai; không báo lỗi |
+| `localStorage` đầy hoặc bị chặn | Nút ⚠️ và hộp thông báo theo §6 "Ôn tập"; app vẫn chạy |
 
 ## 8. Kiểm thử
 
@@ -157,8 +181,10 @@ Không lưu gì; tải lại trang là bắt đầu lại.
 - `words.json`: có đủ 5 cấp HSK1…HSK5, mỗi cấp > 0 từ; `爱` có âm `ái`; `学习` có nghĩa tiếng Việt (`en: false`).
 - `pickWords`: chạy 100 lần, luôn ra 10 từ khác nhau, đúng cấp.
 - `makeQuiz`: mỗi câu có 4 lựa chọn khác nhau, đáp án đúng nằm ở `answer`; với `voice: false` không có câu `"listen"`.
+- Ôn tập: `pruneReview` giữ mục lưu được 24 giờ trừ 1 ms, bỏ mục đúng 24 giờ; `recordReview` hai lần thì từ bị bỏ; `addLearned` một từ đã có thì đặt lại `savedAt` và `reviews = 0`, không nhân đôi; `pruneReview` bỏ mục sai dạng và từ không có trong `known`; `reviewBatch` trả từ cũ nhất trước.
+- `reviewStore` với storage giả: JSON hỏng → `load()` ra `[]`; `setItem` ném lỗi tên `QuotaExceededError` → `save` ra `'full'`; ném `SecurityError` → `'blocked'`; `storage = null` → `'blocked'`; `clear()` xong thì `load()` ra `[]`.
 
-Kiểm tra bằng tay: mở trên Chrome máy tính và Safari iPhone, làm hết một bài mỗi cấp.
+Kiểm tra bằng tay: mở trên Chrome máy tính và Safari iPhone, làm hết một bài mỗi cấp. Ôn tập: học xong một bài thấy "Ôn tập (10 từ)"; ôn 2 lượt thì nút biến mất; tải lại trang giữa hai lượt vẫn còn danh sách; giả lập `setItem` ném `QuotaExceededError` thì thấy ⚠️ và hộp thông báo.
 
 ## 9. Giấy phép và ghi nguồn
 
@@ -171,3 +197,5 @@ File `NOTICE` ở gốc repo ghi từng nguồn và giấy phép, nói rõ `word
 - Bản số hóa Thiều Chửu thiếu một số mục từ (一, 你, 部, 步…). Các chữ này lấy âm từ Unihan, có thể ra âm Nôm (ví dụ 你 → nể, 吧 → và). Unihan còn có khoảng 166 giá trị đã được báo sai (Unicode L2/23-251). Phase 1 hiện mọi âm, không tự chọn.
 - Nghĩa CVDICT được dịch máy (GPT-4o) từ CC-CEDICT rồi sửa tay một phần, có thể còn lỗi.
 - Chất lượng giọng đọc trình duyệt khác nhau tùy máy.
+- `localStorage` dùng chung cho mọi trang trên cùng origin (`anhbao03.github.io`): trang khác có thể chiếm hết bộ nhớ, và đọc được khóa `vitr.review`. Danh sách ôn chỉ chứa chữ Hán và thời điểm học.
+- Đổi đồng hồ máy làm hạn 24 giờ dài hoặc ngắn theo.
