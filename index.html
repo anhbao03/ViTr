@@ -44,6 +44,13 @@
   <section id="result" class="screen" hidden></section>
 </main>
 <button id="search-open" class="search-fab" aria-label="Tra từ" hidden>🔍</button>
+<button id="storage-warn" class="search-fab warn-fab" aria-label="Lỗi lưu dữ liệu" hidden>⚠️</button>
+<dialog id="storage" aria-labelledby="storage-msg">
+  <p id="storage-msg"></p>
+  <button id="storage-review" class="primary"></button>
+  <button id="storage-clear">Xóa dữ liệu đã học</button>
+  <form method="dialog"><button>Đóng</button></form>
+</dialog>
 <dialog id="search" aria-label="Tra từ Việt → Trung">
   <form method="dialog" class="search-bar">
     <input id="q" type="search" placeholder="Gõ từ tiếng Việt…" autocomplete="off" enterkeyhint="search" aria-label="Từ tiếng Việt">

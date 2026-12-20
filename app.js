@@ -18,6 +18,24 @@ let mode = 'lesson';     // trắc nghiệm của bài học hay của lượt �
 const prune = () => (review = pruneReview(review, known, Date.now()));
 function persist() {
   storeStatus = store.save(review);
+  updateWarn();
+}
+
+// ⚠️ khi lần ghi gần nhất lỗi; ẩn ở loading và trắc nghiệm (như 🔍).
+function updateWarn() {
+  $('storage-warn').hidden = storeStatus === 'ok' || current === 'loading' || current === 'quiz';
+}
+
+function openStorage() {
+  const canFree = storeStatus === 'full' && review.length > 0;
+  $('storage-msg').textContent = storeStatus === 'blocked'
+    ? 'Trình duyệt không cho lưu. Danh sách ôn chỉ giữ tới khi tải lại trang.'
+    : canFree
+      ? 'Bộ nhớ đầy, chưa lưu được các từ vừa học. Ôn tập để giải phóng bớt, hoặc xóa dữ liệu đã học.'
+      : 'Dữ liệu khác trên trang này chiếm hết bộ nhớ. App đã xóa phần của mình nhưng vẫn không lưu được.';
+  $('storage-review').textContent = `Ôn tập (${review.length} từ)`;
+  $('storage-review').hidden = $('storage-clear').hidden = !canFree;
+  if (!$('storage').open) $('storage').showModal();
 }
 
 const $ = id => document.getElementById(id);
@@ -28,6 +46,7 @@ function show(id) {
   $('search-open').hidden = id === 'loading' || id === 'quiz'; // không tra được đáp án khi đang làm bài
   scrollTo(0, 0);
   window.speechSynthesis?.cancel(); // đổi màn thì dừng đọc; câu nghe tự đọc sau show()
+  updateWarn();
 }
 
 async function loadWords(onProgress) {
@@ -193,6 +212,17 @@ function showResult() {
 
 $('make').addEventListener('click', newLesson);
 $('review-start').addEventListener('click', startReview);
+$('storage-warn').addEventListener('click', openStorage);
+$('storage-review').addEventListener('click', () => { $('storage').close(); startReview(); });
+$('storage-clear').addEventListener('click', () => {
+  if (!confirm(`Xóa ${review.length} từ đã lưu? Không hoàn tác được.`)) return;
+  review = [];
+  storeStatus = store.clear();
+  updateWarn();
+  if (current === 'level') showLevel();
+  if (storeStatus === 'ok') $('storage').close();
+  else openStorage(); // vẫn lỗi: đổi sang câu "Dữ liệu khác…"
+});
 for (const id of ['card', 'quiz']) {
   $(id).addEventListener('click', e => {
     const say = e.target.closest('[data-say]');
