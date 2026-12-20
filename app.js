@@ -1,12 +1,29 @@
-import { pickWords, shortMeaning, hanvietText, makeQuiz, downloadProgress, pickVoice, indexDict, searchVi, hvText } from './lesson.js';
+import { pickWords, shortMeaning, hanvietText, makeQuiz, downloadProgress, pickVoice, indexDict, searchVi, hvText,
+  addLearned, recordReview, pruneReview, reviewBatch, reviewStore } from './lesson.js';
 
 let words = [];    // toàn bộ words.json, nạp một lần ở màn loading
 let voice = null;  // giọng zh chọn được, null nếu máy không có
 let level = 1;     // cấp HSK đang chọn
+let current = 'loading'; // id màn đang hiện
+
+// Ôn tập: danh sách trong bộ nhớ là gốc, ghi xuống localStorage sau mỗi lần đổi (spec §6 "Ôn tập").
+// Truy cập thuộc tính localStorage có thể ném SecurityError khi trình duyệt chặn.
+const store = (() => { try { return reviewStore(window.localStorage); } catch { return reviewStore(null); } })();
+let review = [];         // [{ simp, savedAt, reviews }]
+let storeStatus = 'ok';  // kết quả lần ghi gần nhất: 'ok' | 'full' | 'blocked'
+let known = new Set();   // simp có trong words.json
+let wordBy = new Map();  // simp → word
+let mode = 'lesson';     // trắc nghiệm của bài học hay của lượt ôn
+
+const prune = () => (review = pruneReview(review, known, Date.now()));
+function persist() {
+  storeStatus = store.save(review);
+}
 
 const $ = id => document.getElementById(id);
 
 function show(id) {
+  current = id;
   for (const s of document.querySelectorAll('.screen')) s.hidden = s.id !== id;
   $('search-open').hidden = id === 'loading' || id === 'quiz'; // không tra được đáp án khi đang làm bài
   scrollTo(0, 0);
@@ -53,6 +70,9 @@ function speak(text, rate) {
 }
 
 function showLevel() {
+  prune();
+  $('review-start').hidden = !review.length;
+  $('review-start').textContent = `Ôn tập (${review.length} từ)`;
   show('level');
 }
 
@@ -99,7 +119,20 @@ function showCard() {
 }
 
 function startQuiz() {
+  mode = 'lesson';
   quiz = makeQuiz(lesson, words.filter(w => w.level === level), { voice: !!voice });
+  step = 0;
+  score = 0;
+  wrong = [];
+  showQuestion();
+}
+
+function startReview() {
+  prune();
+  const batch = reviewBatch(review).map(s => wordBy.get(s));
+  if (!batch.length) return showLevel(); // danh sách đã rỗng (hết hạn, vừa xóa) khi nút còn hiện
+  mode = 'review';
+  quiz = makeQuiz(batch, words, { voice: !!voice }); // từ ôn có thể thuộc nhiều cấp: nhiễu lấy từ mọi cấp
   step = 0;
   score = 0;
   wrong = [];
@@ -124,6 +157,7 @@ function answer(i) {
   const btns = [...$('quiz').querySelectorAll('.options button')];
   if (btns[0].disabled) return; // chỉ tính cú bấm đầu tiên
   btns.forEach(b => (b.disabled = true));
+  if (mode === 'review') { review = recordReview(review, q.word.simp); persist(); }
   btns[q.answer].classList.add('correct');
   btns[q.answer].prepend('✓ ');
   if (i === q.answer) score++;
@@ -135,18 +169,30 @@ function answer(i) {
 }
 
 function showResult() {
+  if (mode === 'lesson') { review = addLearned(review, lesson.map(w => w.simp), Date.now()); persist(); }
+  else prune();
+  const buttons = mode === 'review'
+    ? `${review.length ? `<button id="review-more" class="primary">Ôn tiếp (${review.length} từ)</button>` : ''}
+    <button id="home">Về trang chính</button>`
+    : `<button id="again" class="primary">Bài mới</button>
+    <button id="change">Đổi cấp</button>`;
   $('result').innerHTML = `<h2>Kết quả</h2>
     <p class="score">${score}/${quiz.length}</p>
     ${wrong.length ? `<h3>Từ làm sai</h3><ul class="wrong-list">${wrong.map(w =>
       `<li><span class="hanzi-sm">${esc(w.simp)}</span> ${esc(w.forms[0].pinyin)} — ${esc(shortMeaning(w))}</li>`).join('')}</ul>` : '<p>Đúng hết!</p>'}
-    <button id="again" class="primary">Bài mới</button>
-    <button id="change">Đổi cấp</button>`;
-  $('again').onclick = newLesson;
-  $('change').onclick = showLevel;
+    ${buttons}`;
+  if (mode === 'review') {
+    if (review.length) $('review-more').onclick = startReview;
+    $('home').onclick = showLevel;
+  } else {
+    $('again').onclick = newLesson;
+    $('change').onclick = showLevel;
+  }
   show('result');
 }
 
 $('make').addEventListener('click', newLesson);
+$('review-start').addEventListener('click', startReview);
 for (const id of ['card', 'quiz']) {
   $(id).addEventListener('click', e => {
     const say = e.target.closest('[data-say]');
@@ -223,6 +269,9 @@ async function boot() {
   setProgress(0);
   try {
     await loadWords(setProgress);
+    known = new Set(words.map(w => w.simp));
+    wordBy = new Map(words.map(w => [w.simp, w]));
+    review = pruneReview(store.load(), known, Date.now());
   } catch (err) {
     console.error(err);
     $('status').textContent = 'Không tải được dữ liệu';

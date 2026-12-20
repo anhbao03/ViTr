@@ -75,6 +75,7 @@ progress::-moz-progress-bar { background: linear-gradient(90deg, #ffe08a, var(--
 .levels { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; }
 .levels button { padding-inline: 0; }
 #make { width: 100%; margin-top: 16px; }
+#review-start { width: 100%; margin-top: 8px; }
 
 /* Thẻ, trắc nghiệm, kết quả */
 .count { margin: 0 0 8px; color: var(--muted); }
