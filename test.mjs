@@ -55,3 +55,49 @@ test('words.json', () => {
   const pos = words.flatMap(w => w.forms.flatMap(f => f.hanviet));
   assert.ok(pos.filter(r => r.length === 0).length / pos.length < 0.01, 'thiếu âm Hán Việt quá 1%');
 });
+
+import { pickWords, shortMeaning, hanvietText, makeQuiz } from './lesson.js';
+
+const mk = (simp, level, vi) => ({ simp, level, forms: [{ trad: simp, pinyin: 'x', hanviet: [], vi, en: false }] });
+const pool = Array.from({ length: 40 }, (_, i) => mk('字' + i, 1, ['nghĩa ' + i]))
+  .concat([mk('字0', 1, ['trùng simp']), mk('甲', 1, ['giống']), mk('乙', 1, ['giống']), mk('丙', 1, ['giống']), mk('别', 2, ['khác cấp'])]);
+
+test('pickWords', () => {
+  for (let i = 0; i < 100; i++) {
+    const p = pickWords(pool, 1);
+    assert.equal(p.length, 10);
+    assert.equal(new Set(p.map(w => w.simp)).size, 10);
+    assert.ok(p.every(w => w.level === 1));
+  }
+});
+
+test('shortMeaning', () => {
+  assert.equal(shortMeaning(mk('a', 1, ['một', 'hai', 'ba'])), 'một; hai');
+  assert.equal(shortMeaning(mk('a', 1, ['một'])), 'một');
+});
+
+test('hanvietText', () => {
+  assert.equal(hanvietText({ hanviet: [['học'], ['tập']] }), 'học tập');
+  assert.equal(hanvietText({ hanviet: [['hành', 'hàng'], []] }), 'hành/hàng ?');
+});
+
+test('makeQuiz', () => {
+  const lvl = pool.filter(w => w.level === 1);
+  const types = new Set();
+  for (let i = 0; i < 100; i++) {
+    const lesson = pickWords(lvl, 1);
+    const q = makeQuiz(lesson, lvl, { voice: true });
+    assert.equal(q.length, 10);
+    assert.deepEqual(new Set(q.map(x => x.word.simp)), new Set(lesson.map(w => w.simp)));
+    for (const x of q) {
+      types.add(x.type);
+      assert.equal(x.options.length, 4);
+      assert.equal(new Set(x.options.map(o => o.simp)).size, 4);
+      assert.equal(x.options[x.answer].simp, x.word.simp);
+      if (x.type === 'meaning') assert.equal(new Set(x.options.map(shortMeaning)).size, 4);
+    }
+  }
+  assert.deepEqual(types, new Set(['meaning', 'listen']));
+  const noVoice = makeQuiz(pickWords(lvl, 1), lvl, { voice: false });
+  assert.ok(noVoice.every(x => x.type === 'meaning'));
+});

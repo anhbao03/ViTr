@@ -1,0 +1,38 @@
+// Logic bài học thuần: không đụng DOM, chạy được cả trình duyệt lẫn Node.
+
+function shuffle(a) {
+  a = [...a];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+export function pickWords(words, level, n = 10) {
+  const seen = new Set();
+  const uniq = words.filter(w => w.level === level && !seen.has(w.simp) && seen.add(w.simp));
+  return shuffle(uniq).slice(0, n);
+}
+
+export const shortMeaning = word => word.forms[0].vi.slice(0, 2).join('; ');
+
+export const hanvietText = form => form.hanviet.map(r => r.length ? r.join('/') : '?').join(' ');
+
+export function makeQuiz(lessonWords, pool, { voice }) {
+  return shuffle(lessonWords).map(word => {
+    const type = voice && Math.random() < 0.5 ? 'listen' : 'meaning';
+    const used = new Set([word.simp]);
+    const meanings = new Set([shortMeaning(word)]);
+    const wrong = [];
+    for (const w of shuffle(pool)) {
+      if (wrong.length === 3) break;
+      if (used.has(w.simp) || (type === 'meaning' && meanings.has(shortMeaning(w)))) continue;
+      used.add(w.simp);
+      meanings.add(shortMeaning(w));
+      wrong.push(w);
+    }
+    const options = shuffle([word, ...wrong]);
+    return { word, type, options, answer: options.indexOf(word) };
+  });
+}
