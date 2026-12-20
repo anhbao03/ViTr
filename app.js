@@ -1,6 +1,5 @@
 import { pickWords, shortMeaning, hanvietText, makeQuiz, downloadProgress } from './lesson.js';
 
-// Trạng thái dùng chung cho các màn sau (Task 4).
 let words = [];    // toàn bộ words.json, nạp một lần ở màn loading
 let voice = null;  // giọng zh chọn được, null nếu máy không có
 let level = 1;     // cấp HSK đang chọn
@@ -9,6 +8,8 @@ const $ = id => document.getElementById(id);
 
 function show(id) {
   for (const s of document.querySelectorAll('.screen')) s.hidden = s.id !== id;
+  scrollTo(0, 0);
+  window.speechSynthesis?.cancel(); // đổi màn thì dừng đọc; câu nghe tự đọc sau show()
 }
 
 async function loadWords(onProgress) {
@@ -59,6 +60,7 @@ function showLevel() {
 }
 
 const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+const EN = '<span class="en">EN</span> ';
 const NO_VOICE = '<p class="notice">Máy này chưa có giọng đọc tiếng Trung, đã tắt phần nghe.</p>';
 const audioBtns = simp => voice
   ? `<button data-say="1" data-text="${esc(simp)}" aria-label="Nghe">🔊</button><button data-say="0.6" data-text="${esc(simp)}" aria-label="Nghe chậm">🐢</button>`
@@ -70,7 +72,7 @@ function wordInfo(w) {
     ${f.trad !== w.simp ? `<div class="trad">${esc(f.trad)}</div>` : ''}
     <div class="pinyin">${esc(f.pinyin)}</div>
     <div class="hanviet">${esc(hanvietText(f))}</div>
-    <div class="meaning">${f.en ? '<span class="en">EN</span> ' : ''}${esc(f.vi.join('; '))}</div>
+    <div class="meaning">${f.en ? EN : ''}${esc(f.vi.join('; '))}</div>
   </div>`).join('');
   return `<div class="hanzi">${esc(w.simp)}</div>${forms}`;
 }
@@ -113,7 +115,7 @@ function showQuestion() {
   $('quiz').innerHTML = `<p class="count">${step + 1}/${quiz.length}</p>
     ${listen ? `<div class="row">${audioBtns(q.word.simp)}</div>` : `<div class="hanzi">${esc(q.word.simp)}</div>`}
     <div class="options">${q.options.map((o, i) =>
-      `<button data-i="${i}">${esc(listen ? o.simp : shortMeaning(o))}</button>`).join('')}</div>
+      `<button data-i="${i}">${listen ? esc(o.simp) : (o.forms[0].en ? EN : '') + esc(shortMeaning(o))}</button>`).join('')}</div>
     <div id="info"></div>
     ${voice ? '' : NO_VOICE}`;
   show('quiz');
@@ -126,11 +128,13 @@ function answer(i) {
   if (btns[0].disabled) return; // chỉ tính cú bấm đầu tiên
   btns.forEach(b => (b.disabled = true));
   btns[q.answer].classList.add('correct');
+  btns[q.answer].prepend('✓ ');
   if (i === q.answer) score++;
-  else { btns[i].classList.add('wrong'); wrong.push(q.word); }
+  else { btns[i].classList.add('wrong'); btns[i].prepend('✗ '); wrong.push(q.word); }
   const last = step === quiz.length - 1;
   $('info').innerHTML = `${wordInfo(q.word)}<button id="quiz-next" class="primary">Tiếp</button>`;
   $('quiz-next').onclick = () => (last ? showResult() : (step++, showQuestion()));
+  $('quiz-next').focus();
 }
 
 function showResult() {

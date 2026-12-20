@@ -70,7 +70,7 @@ test('words.json', () => {
 
 import { pickWords, shortMeaning, hanvietText, makeQuiz } from './lesson.js';
 
-const mk = (simp, level, vi) => ({ simp, level, forms: [{ trad: simp, pinyin: 'x', hanviet: [], vi, en: false }] });
+const mk = (simp, level, vi, pinyin = simp) => ({ simp, level, forms: [{ trad: simp, pinyin, hanviet: [], vi, en: false }] });
 const pool = Array.from({ length: 40 }, (_, i) => mk('字' + i, 1, ['nghĩa ' + i]))
   .concat([mk('字0', 1, ['trùng simp']), mk('甲', 1, ['giống']), mk('乙', 1, ['giống']), mk('丙', 1, ['giống']), mk('别', 2, ['khác cấp'])]);
 
@@ -112,6 +112,12 @@ test('makeQuiz', () => {
   assert.deepEqual(types, new Set(['meaning', 'listen']));
   const noVoice = makeQuiz(pickWords(lvl, 1), lvl, { voice: false });
   assert.ok(noVoice.every(x => x.type === 'meaning'));
+  // Câu nghe không có lựa chọn sai đồng âm với đáp án (的/地).
+  const homo = [mk('的', 1, ['của'], 'de'), mk('地', 1, ['đất'], 'De'), mk('得', 1, ['được'], 'd e'), mk('甲', 1, ['a']), mk('乙', 1, ['b']), mk('丙', 1, ['c'])];
+  for (let i = 0; i < 50; i++) {
+    const [x] = makeQuiz([homo[0]], homo, { voice: true });
+    if (x.type === 'listen') assert.deepEqual(new Set(x.options.map(o => o.simp)), new Set(['的', '甲', '乙', '丙']));
+  }
 });
 
 import { downloadProgress } from './lesson.js';
