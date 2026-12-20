@@ -28,7 +28,7 @@ export function parseUnihan(text) {
 function hanViet(simp, trad, thieuChuu, unihan) {
   const s = [...simp];
   const useSimp = s.length === [...trad].length;
-  return [...trad].map((t, i) => (useSimp && thieuChuu.get(s[i])) || thieuChuu.get(t) || unihan.get(t) || []);
+  return [...trad].map((t, i) => thieuChuu.get(t) || (useSimp && thieuChuu.get(s[i])) || unihan.get(t) || []);
 }
 
 export function parseThieuChuu(text) {
@@ -44,12 +44,24 @@ export function parseThieuChuu(text) {
   return map;
 }
 
+// Bỏ markup tham chiếu của CVDICT: 個|个[ge4] → 个, "họ [An1]" → "họ"; dòng LT: (lượng từ) xuống cuối.
+function cleanVi(vi) {
+  const out = [...new Set(vi.map(s => s.replace(/[^\s|[\](),:;]+\|([^\s|[\](),:;]+)/g, '$1').replace(/\|?\s*\[[^\]]*\]/g, '')
+    .replace(/^LT:\s*/, 'lượng từ: ').trim()).filter(Boolean))];
+  const lt = s => s.startsWith('lượng từ: ');
+  return [...out.filter(s => !lt(s)), ...out.filter(lt)];
+}
+
+// Form thường lên đầu; tên riêng (pinyin viết hoa) sau; form chỉ là biến thể hoặc họ xuống cuối.
+const formRank = f => f.meanings.every(m => /^(old )?variant of|^surname /i.test(m)) ? 2
+  : /^\p{Lu}/u.test(f.transcriptions.pinyin) ? 1 : 0;
+
 export function buildWords(hsk, cvdict, thieuChuu, unihan) {
   const words = [];
   for (const e of hsk) {
     const nums = e.level.map(l => /^new-(\d)$/.exec(l)).filter(Boolean).map(m => +m[1]).filter(n => n <= 5);
     if (!nums.length) continue;
-    const forms = e.forms.map(f => {
+    const forms = [...e.forms].sort((a, b) => formRank(a) - formRank(b)).map(f => {
       const key = pinyinKey(f.transcriptions.numeric);
       const cands = cvdict.get(e.simplified) ?? [];
       const hit = cands.find(c => c.trad === f.traditional && c.key === key)
@@ -59,7 +71,7 @@ export function buildWords(hsk, cvdict, thieuChuu, unihan) {
         trad: f.traditional,
         pinyin: f.transcriptions.pinyin,
         hanviet: hanViet(e.simplified, f.traditional, thieuChuu, unihan),
-        vi: hit ? hit.vi : f.meanings,
+        vi: cleanVi(hit ? hit.vi : f.meanings),
         en: !hit,
       };
     });
@@ -84,4 +96,4 @@ function main() {
   console.log(`chars without Hán Việt: ${forms.flatMap(f => f.hanviet).filter(h => !h.length).length}`);
 }
 
-if (import.meta.url === pathToFileURL(process.argv[1]).href) main();
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) main();

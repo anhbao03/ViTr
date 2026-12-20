@@ -35,15 +35,23 @@ test('buildWords', () => {
     { simplified: '猫', level: ['new-3', 'new-1'], forms: [f('貓', 'māo', 'mao1', ['cat'])] },
     { simplified: '学习', level: ['new-1'], forms: [f('學習', 'xué xí', 'xue2 xi2', ['study'])] },
     { simplified: '龘', level: ['new-7'], forms: [f('龘', 'dá', 'da2', ['dragon'])] },
+    { simplified: '保', level: ['new-1'], forms: [f('保', 'Bǎo', 'Bao3', ['Bulgaria']), f('葆', 'bǎo', 'bao3', ['variant of 保']), f('保', 'bǎo', 'bao3', ['to protect'])] },
+    { simplified: '儿', level: ['new-1'], forms: [f('兒', 'ér', 'er2', ['son'])] },
   ];
-  const cv = parseCvdict('愛 爱 [Ai4] /họ Ái/\n愛 爱 [ai4] /yêu/\n學習 学习 [xue2 xi2] /học tập/\n');
-  const tc = parseThieuChuu('爱\tái<br>x\n習\ttập<br>x\n');
+  const cv = parseCvdict('愛 爱 [Ai4] /họ Ái/\n愛 爱 [ai4] /LT:個|个[ge4],座[zuo4]/yêu/xem 愛|爱[ai4]/cũng viết 愛|爱/họ [Ai4]/[Ai4]/yêu/\n'
+    + '學習 学习 [xue2 xi2] /học tập/\n');
+  const tc = parseThieuChuu('爱\tái<br>x\n習\ttập<br>x\n儿\tnhân<br>x\n兒\tnhi<br>x\n');
   const uh = parseUnihan('U+611B\tkVietnamese\tái\nU+5B78\tkVietnamese\thọc\nU+7FD2\tkVietnamese\tnôm\n');
   const w = buildWords(hsk, cv, tc, uh);
-  assert.equal(w.length, 3);
-  assert.deepEqual(w[0], { simp: '爱', level: 2, forms: [{ trad: '愛', pinyin: 'ài', hanviet: [['ái']], vi: ['yêu'], en: false }] });
+  assert.equal(w.length, 5);
+  assert.deepEqual(w[0], { simp: '爱', level: 2, forms: [{ trad: '愛', pinyin: 'ài', hanviet: [['ái']],
+    vi: ['yêu', 'xem 爱', 'cũng viết 爱', 'họ', 'lượng từ: 个,座'], en: false }] });
   assert.deepEqual(w[1], { simp: '猫', level: 1, forms: [{ trad: '貓', pinyin: 'māo', hanviet: [[]], vi: ['cat'], en: true }] });
   assert.deepEqual(w[2].forms[0].hanviet, [['học'], ['tập']]);
+  // Form thường đứng trước tên riêng, biến thể/họ đứng cuối.
+  assert.deepEqual(w[3].forms.map(x => [x.trad, x.pinyin]), [['保', 'bǎo'], ['保', 'Bǎo'], ['葆', 'bǎo']]);
+  // Thiều Chửu tra theo phồn thể trước: 兒 → nhi, không phải 儿 → nhân.
+  assert.deepEqual(w[4].forms[0].hanviet, [['nhi']]);
 });
 
 test('words.json', () => {
@@ -54,6 +62,10 @@ test('words.json', () => {
   assert.equal(words.find(w => w.simp === '学习').forms[0].en, false);
   const pos = words.flatMap(w => w.forms.flatMap(f => f.hanviet));
   assert.ok(pos.filter(r => r.length === 0).length / pos.length < 0.01, 'thiếu âm Hán Việt quá 1%');
+  assert.ok(!shortMeaning(words.find(w => w.simp === '白')).startsWith('họ'));
+  assert.deepEqual(words.filter(w => /[[|]/.test(shortMeaning(w))).map(w => w.simp), []);
+  assert.deepEqual(words.flatMap(w => w.forms.flatMap(f => f.vi)).filter(v => /[[|]/.test(v)), []);
+  assert.ok(hanvietText(words.find(w => w.simp === '儿子').forms[0]).startsWith('nhi'));
 });
 
 import { pickWords, shortMeaning, hanvietText, makeQuiz } from './lesson.js';
