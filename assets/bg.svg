@@ -1,0 +1,212 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1000" preserveAspectRatio="xMidYMid slice">
+<title>Sài Gòn và Ngọ Môn lúc hoàng hôn</title>
+<!-- Nội dung chính nằm trong x 270–730, y 220–780: vùng còn thấy được khi cắt cho điện thoại dọc và màn hình 16:9. -->
+<defs>
+<linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+<stop offset="0" stop-color="#7d1838"/>
+<stop offset=".32" stop-color="#cf3a35"/>
+<stop offset=".62" stop-color="#f17a2b"/>
+<stop offset=".86" stop-color="#fbb947"/>
+<stop offset="1" stop-color="#ffe08c"/>
+</linearGradient>
+<radialGradient id="glow">
+<stop offset="0" stop-color="#fff4c2" stop-opacity=".95"/>
+<stop offset=".35" stop-color="#ffd773" stop-opacity=".5"/>
+<stop offset="1" stop-color="#ffb347" stop-opacity="0"/>
+</radialGradient>
+<radialGradient id="sun" cy=".35">
+<stop offset="0" stop-color="#fffbe6"/>
+<stop offset="1" stop-color="#ffd877"/>
+</radialGradient>
+<linearGradient id="river" x1="0" y1="0" x2="0" y2="1">
+<stop offset="0" stop-color="#f4a24e"/>
+<stop offset=".3" stop-color="#c8503f"/>
+<stop offset="1" stop-color="#3f1232"/>
+</linearGradient>
+<linearGradient id="glass" x1="0" y1="0" x2="1" y2="0">
+<stop offset="0" stop-color="#2b0d2c"/>
+<stop offset=".65" stop-color="#4b1a3e"/>
+<stop offset="1" stop-color="#b04f5c"/>
+</linearGradient>
+<linearGradient id="roof" x1="0" y1="0" x2="0" y2="1">
+<stop offset="0" stop-color="#ffd659"/>
+<stop offset="1" stop-color="#d98b1c"/>
+</linearGradient>
+<linearGradient id="wall" x1="0" y1="0" x2="0" y2="1">
+<stop offset="0" stop-color="#b52a20"/>
+<stop offset="1" stop-color="#7e1915"/>
+</linearGradient>
+<linearGradient id="fade" x1="0" y1="0" x2="0" y2="1">
+<stop offset="0" stop-color="#2b0d2c" stop-opacity=".4"/>
+<stop offset="1" stop-color="#2b0d2c" stop-opacity="0"/>
+</linearGradient>
+<linearGradient id="fadeRed" x1="0" y1="0" x2="0" y2="1">
+<stop offset="0" stop-color="#8e1b16" stop-opacity=".5"/>
+<stop offset="1" stop-color="#8e1b16" stop-opacity="0"/>
+</linearGradient>
+<pattern id="win" width="10" height="14" patternUnits="userSpaceOnUse">
+<rect x="2" y="3" width="4" height="6" fill="#ffcf7a" opacity=".45"/>
+</pattern>
+<pattern id="fin" width="10" height="9" patternUnits="userSpaceOnUse">
+<rect width="10" height="2" fill="#ff9a6a" opacity=".25"/>
+</pattern>
+<pattern id="tile" width="7" height="10" patternUnits="userSpaceOnUse">
+<rect width="2" height="10" fill="#a9640f" opacity=".35"/>
+</pattern>
+<pattern id="col" width="18" height="10" patternUnits="userSpaceOnUse">
+<rect x="2" width="5" height="10" fill="#cf4033"/>
+</pattern>
+<pattern id="arch" x="402" y="662" width="16" height="58" patternUnits="userSpaceOnUse">
+<rect x="5" y="14" width="7" height="16" rx="3.5" fill="#5a2626"/>
+</pattern>
+<!-- Đường viền dùng lại bằng <use> (không đặt fill để <use> tô màu) -->
+<g id="mid">
+<rect x="10" y="520" width="62" height="200"/>
+<path d="M84 720V470l24-16 26 16v250z"/>
+<rect x="146" y="562" width="58" height="158"/>
+<path d="M214 720V492l22-26 22 26v228z"/>
+<rect x="344" y="530" width="26" height="190"/>
+</g>
+<g id="l81">
+<rect x="278" y="420" width="18" height="300"/>
+<rect x="292" y="330" width="19" height="390"/>
+<rect x="308" y="280" width="19" height="440"/>
+<rect x="324" y="354" width="17" height="366"/>
+<rect x="312" y="252" width="11" height="36"/>
+</g>
+<path id="bx" d="M348 720C345 610 351 500 362 418L392 438C397 530 402 620 400 720Z"/>
+<path id="r1" d="M562 538H682Q700 556 738 549Q726 567 702 567H542Q518 567 506 549Q544 556 562 538Z"/>
+<path id="r2" d="M588 474H656Q672 500 706 503Q696 518 676 518H568Q548 518 538 503Q572 500 588 474Z"/>
+<path id="p1" d="M856 530H904Q916 548 936 546Q928 557 912 557H848Q832 557 824 546Q844 548 856 530Z"/>
+<path id="p2" d="M880 486Q888 506 916 512Q908 520 896 520H864Q852 520 844 512Q872 506 880 486Z"/>
+</defs>
+
+<!-- Trời hoàng hôn, mây, mặt trời -->
+<rect width="1000" height="730" fill="url(#sky)"/>
+<g fill="#a92a3a" opacity=".5">
+<rect y="120" width="260" height="14" rx="7"/>
+<rect x="60" y="146" width="160" height="9" rx="4.5"/>
+<rect x="760" y="92" width="240" height="14" rx="7"/>
+<rect x="820" y="118" width="150" height="9" rx="4.5"/>
+</g>
+<g fill="#ffb26b" opacity=".55">
+<rect x="60" y="252" width="300" height="12" rx="6"/>
+<rect x="140" y="274" width="220" height="8" rx="4"/>
+<rect x="640" y="214" width="290" height="12" rx="6"/>
+<rect x="700" y="236" width="200" height="8" rx="4"/>
+<rect x="400" y="380" width="200" height="8" rx="4"/>
+</g>
+<circle cx="490" cy="640" r="380" fill="url(#glow)"/>
+<circle cx="490" cy="640" r="85" fill="url(#sun)"/>
+<path d="M600 330q8-7 16 0q8-7 16 0M646 296q6-5 12 0q6-5 12 0M570 364q5-4 10 0q5-4 10 0" fill="none" stroke="#5a1430" stroke-width="3" stroke-linecap="round"/>
+
+<!-- Sài Gòn: lớp nhà mờ phía xa -->
+<path d="M0 720V606h30v-40h45v25h30v-70h28v20h34v55h26v-35h40v50h22v-30h38v35h30v-60h24v30h40V720z" fill="#b04a55" opacity=".55"/>
+<!-- Ngọ Môn: mái điện xa phía sau -->
+<path d="M720 620v-34l20-14h70l20 14v34zM850 620v-40l26-20h84l26 20v40z" fill="#c55a45" opacity=".45"/>
+
+<!-- Sài Gòn: các tòa nhà lớp giữa có cửa sổ sáng -->
+<use href="#mid" fill="#5e1d40"/>
+<use href="#mid" fill="url(#win)"/>
+
+<!-- Landmark 81: bó ống kính so le, chóp nhọn -->
+<rect x="316" y="224" width="3" height="32" fill="#4b1a3e"/>
+<use href="#l81" fill="url(#glass)"/>
+<use href="#l81" fill="url(#win)" opacity=".5"/>
+
+<!-- Bitexco: búp sen, đỉnh vát, sân đỗ trực thăng nhô ra -->
+<rect x="364" y="394" width="3" height="28" fill="#4b1a3e"/>
+<use href="#bx" fill="url(#glass)"/>
+<use href="#bx" fill="url(#fin)"/>
+<path d="M392 438C397 530 402 620 400 720" fill="none" stroke="#ff9f6b" stroke-width="3" opacity=".7"/>
+<path d="M393 483H433Q438 483 438 487Q438 490 433 490L396 496Z" fill="#3a1335"/>
+<path d="M395 483H433" stroke="#ffb27a" stroke-width="2"/>
+
+<!-- Cây ven sông -->
+<g fill="#3b1030">
+<circle cx="20" cy="712" r="16"/><circle cx="48" cy="706" r="20"/><circle cx="80" cy="714" r="14"/>
+<circle cx="120" cy="708" r="18"/><circle cx="160" cy="712" r="15"/><circle cx="196" cy="704" r="21"/>
+<circle cx="236" cy="712" r="14"/><circle cx="268" cy="708" r="17"/><circle cx="300" cy="714" r="13"/>
+<circle cx="332" cy="709" r="16"/><circle cx="366" cy="714" r="12"/>
+</g>
+
+<!-- Chợ Bến Thành: tháp đồng hồ -->
+<g fill="#a8653a">
+<rect x="400" y="662" width="105" height="58"/>
+<rect x="428" y="590" width="34" height="72" fill="#b8713f"/>
+<rect x="434" y="566" width="22" height="20"/>
+<path d="M430 568L445 540L460 568Z" fill="#7a3a2a"/>
+<rect x="444" y="526" width="2" height="16" fill="#5a2626"/>
+</g>
+<rect x="396" y="656" width="113" height="8" fill="#8a4c2a"/>
+<rect x="424" y="584" width="42" height="8" fill="#8a4c2a"/>
+<rect x="400" y="662" width="105" height="58" fill="url(#arch)"/>
+<path d="M435 720V694a10 10 0 0 1 20 0V720Z" fill="#5a2626"/>
+<circle cx="445" cy="612" r="11" fill="#fff4dc" stroke="#7a3a2a" stroke-width="2"/>
+<path d="M445 612V604M445 612h6" stroke="#3a1a1a" stroke-width="2" stroke-linecap="round"/>
+
+<!-- Ngọ Môn: hành lang cánh và lầu góc (màn hình rộng mới thấy) -->
+<rect x="740" y="590" width="260" height="20" fill="#9d2219"/>
+<rect x="740" y="590" width="260" height="20" fill="url(#col)"/>
+<path d="M732 592Q752 590 760 578H1000V594H744Q736 594 732 592Z" fill="url(#roof)"/>
+<rect x="852" y="560" width="56" height="50" fill="#9d2219"/>
+<rect x="852" y="560" width="56" height="50" fill="url(#col)"/>
+<rect x="848" y="554" width="64" height="7" fill="#2d6d68"/>
+<use href="#p1" fill="url(#roof)"/>
+<use href="#p1" fill="url(#tile)"/>
+<rect x="862" y="512" width="36" height="20" fill="#9d2219"/>
+<use href="#p2" fill="url(#roof)"/>
+<use href="#p2" fill="url(#tile)"/>
+<rect x="879" y="472" width="2" height="12" fill="#d98b1c"/>
+<circle cx="880" cy="482" r="5" fill="#ffd659"/>
+
+<!-- Ngọ Môn: tường đỏ, ba cửa vòm -->
+<path d="M512 612H1000V720H505Z" fill="url(#wall)"/>
+<rect x="510" y="606" width="490" height="7" fill="#6e1712"/>
+<path d="M607 720V681a15 15 0 0 1 30 0V720ZM560 720V688a12 12 0 0 1 24 0V720ZM660 720V688a12 12 0 0 1 24 0V720Z" fill="#3a0d12"/>
+
+<!-- Ngọ Môn: lầu chính mái hai tầng -->
+<rect x="534" y="598" width="176" height="9" fill="#f0d9b5"/>
+<rect x="534" y="605" width="176" height="2" fill="#b89a78"/>
+<rect x="550" y="572" width="144" height="27" fill="#9d2219"/>
+<rect x="550" y="572" width="144" height="27" fill="url(#col)"/>
+<rect x="542" y="564" width="160" height="9" fill="#2d6d68"/>
+<rect x="542" y="564" width="160" height="2" fill="#e9b949"/>
+<use href="#r1" fill="url(#roof)"/>
+<use href="#r1" fill="url(#tile)"/>
+<rect x="566" y="516" width="112" height="24" fill="#9d2219"/>
+<rect x="566" y="516" width="112" height="24" fill="url(#col)"/>
+<rect x="566" y="512" width="112" height="6" fill="#2d6d68"/>
+<use href="#r2" fill="url(#roof)"/>
+<use href="#r2" fill="url(#tile)"/>
+<rect x="584" y="466" width="76" height="9" rx="2" fill="#e0a228"/>
+<path d="M586 470L580 450Q592 451 595 466ZM658 470L664 450Q652 451 649 466Z" fill="#c98a1c"/>
+
+<!-- Sông: bờ kè, ánh mặt trời, gợn sóng, thuyền nón lá -->
+<rect y="720" width="1000" height="280" fill="url(#river)"/>
+<rect y="716" width="1000" height="8" fill="#3a0f2c"/>
+<rect x="505" y="724" width="495" height="70" fill="url(#fadeRed)"/>
+<rect x="278" y="724" width="122" height="100" fill="url(#fade)"/>
+<g fill="#fff0b8" opacity=".75">
+<rect x="440" y="734" width="100" height="4" rx="2"/>
+<rect x="452" y="750" width="76" height="4" rx="2"/>
+<rect x="462" y="768" width="56" height="3" rx="1.5"/>
+<rect x="470" y="788" width="40" height="3" rx="1.5"/>
+<rect x="478" y="810" width="24" height="3" rx="1.5"/>
+</g>
+<g fill="#ffd59a" opacity=".35">
+<rect x="60" y="760" width="140" height="3" rx="1.5"/>
+<rect x="560" y="790" width="120" height="4" rx="2" fill="#f2b632"/>
+<rect x="700" y="806" width="180" height="3" rx="1.5"/>
+<rect x="150" y="850" width="90" height="3" rx="1.5"/>
+<rect x="600" y="900" width="140" height="3" rx="1.5"/>
+<rect x="820" y="880" width="120" height="3" rx="1.5"/>
+<rect x="300" y="930" width="160" height="3" rx="1.5"/>
+</g>
+<g fill="#2b0d2c">
+<path d="M300 862Q340 880 384 862L378 870Q340 884 306 870Z"/>
+<rect x="344" y="838" width="8" height="26" rx="3"/>
+<path d="M356 846L382 884" stroke="#2b0d2c" stroke-width="3"/>
+</g>
+<path d="M332 842L348 826L364 842Z" fill="#f6d28a"/>
+</svg>

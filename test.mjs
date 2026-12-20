@@ -101,3 +101,14 @@ test('makeQuiz', () => {
   const noVoice = makeQuiz(pickWords(lvl, 1), lvl, { voice: false });
   assert.ok(noVoice.every(x => x.type === 'meaning'));
 });
+
+import { downloadProgress } from './lesson.js';
+
+test('downloadProgress', () => {
+  assert.equal(downloadProgress(0, 100), 0);
+  assert.equal(downloadProgress(50, 100), 45);
+  assert.equal(downloadProgress(200, 100), 90);
+  assert.equal(downloadProgress(0, 0), 0);
+  assert.equal(downloadProgress(300000, 0), 45);
+  assert.ok(downloadProgress(1e9, 0) < 90);
+});

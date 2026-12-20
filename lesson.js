@@ -36,3 +36,7 @@ export function makeQuiz(lessonWords, pool, { voice }) {
     return { word, type, options, answer: options.indexOf(word) };
   });
 }
+
+// Phần trăm 0–90 cho thanh loading. total = 0: không biết tổng, tăng dần nhưng không chạm 90.
+export const downloadProgress = (received, total) =>
+  total > 0 ? 90 * Math.min(received / total, 1) : 90 * received / (received + 300000);

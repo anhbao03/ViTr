@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Học tiếng Trung</title>
+<link rel="icon" href="assets/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+<script type="module" src="app.js"></script>
+</head>
+<body>
+<main>
+  <!-- 0. Loading -->
+  <section id="loading" class="screen">
+    <div class="splash">
+      <img src="assets/icon.svg" alt="" width="120" height="120">
+      <h1>Học tiếng Trung</h1>
+      <progress id="bar" max="100" value="0" aria-label="Tiến độ tải"></progress>
+      <p id="status">Đang tải… 0%</p>
+      <button id="retry" class="primary" hidden>Thử lại</button>
+    </div>
+  </section>
+
+  <!-- 1. Chọn cấp -->
+  <section id="level" class="screen" hidden>
+    <header class="brand"><img src="assets/icon.svg" alt="" width="40" height="40"> Học tiếng Trung</header>
+    <h2>Chọn cấp HSK</h2>
+    <div id="levels" class="levels">
+      <button data-level="1" aria-pressed="true">HSK1</button>
+      <button data-level="2" aria-pressed="false">HSK2</button>
+      <button data-level="3" aria-pressed="false">HSK3</button>
+      <button data-level="4" aria-pressed="false">HSK4</button>
+      <button data-level="5" aria-pressed="false">HSK5</button>
+    </div>
+    <button id="make" class="primary">Tạo bài</button>
+  </section>
+
+  <!-- 2. Thẻ từ (Task 4) -->
+  <section id="card" class="screen" hidden></section>
+  <!-- 3. Trắc nghiệm (Task 4) -->
+  <section id="quiz" class="screen" hidden></section>
+  <!-- 4. Kết quả (Task 4) -->
+  <section id="result" class="screen" hidden></section>
+</main>
+<footer>Dữ liệu: CVDICT (CC BY-SA 4.0), CC-CEDICT (CC BY-SA 4.0), complete-hsk-vocabulary (MIT), Từ điển Thiều Chửu (CC0), Unicode Unihan (Unicode License v3).</footer>
+</body>
+</html>
