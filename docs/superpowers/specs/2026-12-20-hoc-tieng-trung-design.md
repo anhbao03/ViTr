@@ -39,15 +39,17 @@ Chạy: `node scripts/build-data.mjs`. Chỉ dùng thư viện chuẩn của Nod
 
 1. **Lọc từ HSK.** Từ `complete.json`, giữ mục có `level` chứa một trong `new-1` … `new-5`. Gán `level` = số N nhỏ nhất trong các nhãn `new-N` của mục đó.
 2. **Mỗi cách đọc (`forms[]`)** lấy: `traditional`, `transcriptions.pinyin` (có dấu), `transcriptions.numeric` (để ghép), `meanings` (tiếng Anh).
+   - Sắp xếp ổn định các form: form có pinyin bắt đầu bằng chữ thường lên trước; form mà mọi `meanings` tiếng Anh đều khớp `/^(old )?variant of|^surname /i` xuống cuối. Nhờ vậy `forms[0]` là nghĩa thường dùng, không phải họ, tên riêng hay biến thể.
 3. **Ghép nghĩa tiếng Việt từ CVDICT.**
    - Giả định CVDICT giữ định dạng dòng của CC-CEDICT: `Phồn Giản [pin1 yin1] /nghĩa 1/nghĩa 2/`; dòng bắt đầu bằng `#` là chú thích. **Kiểm tra lại khi tải file; nếu khác thì sửa bộ đọc, không đổi thiết kế.**
    - Chuẩn hóa pinyin số để so khớp: bỏ khoảng trắng, `u:` và `ü` → `v`. **Giữ phân biệt chữ hoa/thường**, để mục tên riêng (`Ai4`) không lẫn với từ thường (`ai4`).
    - Thứ tự khớp: (a) giản thể + phồn thể + pinyin; (b) giản thể + pinyin; (c) chỉ giản thể, lấy mục đầu tiên có pinyin viết thường.
    - Không khớp: dùng nghĩa tiếng Anh, đặt `en: true`.
+   - Làm sạch mọi chuỗi `vi`: `phồn|giản[pin1]` và `X[pin1]` → chữ giản thể / `X`; bỏ ngoặc pinyin còn lại cùng dấu cách đứng trước (`họ [An1]` → `họ`); `LT:` ở đầu chuỗi → `lượng từ: ` và chuyển các chuỗi này xuống cuối `vi` của form; bỏ chuỗi rỗng, bỏ trùng. Sau khi làm sạch, không chuỗi nào còn `[` hoặc `|`.
 4. **Âm Hán Việt.** Lý do có hai nguồn: Unihan 18.0 chỉ có `kVietnamese` cho 8.306 chữ, thiếu 444/1.713 chữ của HSK1–HSK5 (kể cả 愛, 爸, 北), và lẫn âm Nôm.
    - **Thiều Chửu** (`data/raw/TudienThienChuu.tab`): mỗi dòng `chữ<TAB>âm1|âm2<br>giải nghĩa…`. Lấy phần trước `<br>` đầu tiên, tách theo `|`. Chỉ giữ dòng có khóa đúng một chữ. Khóa có thể là giản thể hoặc phồn thể.
    - **Unihan** (dự phòng): đọc mọi file `data/raw/unihan/Unihan*.txt`, chỉ xét dòng bắt đầu bằng `U+`, lấy `U+XXXX<TAB>kVietnamese<TAB>âm1 âm2…`.
-   - Với chữ thứ i của form: Thiều Chửu theo chữ giản thể thứ i → Thiều Chửu theo chữ phồn thể thứ i → Unihan theo chữ phồn thể thứ i → `[]`. Lấy nguồn đầu tiên có âm, không gộp.
+   - Với chữ thứ i của form: Thiều Chửu theo chữ phồn thể thứ i → Thiều Chửu theo chữ giản thể thứ i → Unihan theo chữ phồn thể thứ i → `[]`. Lấy nguồn đầu tiên có âm, không gộp. Phồn thể đi trước vì nhiều chữ giản thể trùng với một chữ phồn thể khác nghĩa (儿 → nhân thay vì 兒 → nhi).
    - Đo trên dữ liệu thật: còn 28/8.594 vị trí chữ (0,33%, 11 chữ) không có âm.
 5. **In thống kê:** số từ mỗi cấp, số form dùng nghĩa tiếng Anh, số chữ không có âm Hán Việt.
 
@@ -79,6 +81,7 @@ Chạy: `node scripts/build-data.mjs`. Chỉ dùng thư viện chuẩn của Nod
 ```
 hoc-tieng-trung/
   index.html      giao diện, chân trang ghi nguồn và giấy phép
+  NOTICE          nguồn dữ liệu, giấy phép, toàn văn MIT và Unicode License v3
   assets/bg.svg   ảnh nền màn hình loading
   assets/icon.svg icon app (cũng dùng làm favicon)
   style.css       mobile-first, một cột, chữ Hán cỡ lớn
@@ -150,7 +153,9 @@ Kiểm tra bằng tay: mở trên Chrome máy tính và Safari iPhone, làm hế
 
 ## 9. Giấy phép và ghi nguồn
 
-`words.json` có dữ liệu từ CVDICT nên theo **CC BY-SA 4.0**. Chân trang ghi: CVDICT (CC BY-SA 4.0), CC-CEDICT (CC BY-SA 4.0), complete-hsk-vocabulary (MIT), Từ điển Thiều Chửu (CC0), Unicode Unihan (Unicode License v3). Mã nguồn app không bị ràng buộc bởi CC BY-SA.
+`words.json` có dữ liệu từ CVDICT nên theo **CC BY-SA 4.0**. Chân trang ghi: CVDICT (CC BY-SA 4.0), CC-CEDICT (CC BY-SA 4.0), complete-hsk-vocabulary (MIT), Từ điển Thiều Chửu (CC0), Unicode Unihan (Unicode License v3). words.json: CC BY-SA 4.0, ghép và chỉnh sửa từ các nguồn trên. Mỗi tên nguồn và tên giấy phép là liên kết tới nguồn và giấy phép đó. Mã nguồn app không bị ràng buộc bởi CC BY-SA.
+
+File `NOTICE` ở gốc repo ghi từng nguồn và giấy phép, nói rõ `words.json` là tác phẩm phái sinh phát hành theo CC BY-SA 4.0, và chứa nguyên văn giấy phép MIT (complete-hsk-vocabulary) và Unicode License v3 (Unihan).
 
 ## 10. Rủi ro đã biết
 
