@@ -119,3 +119,29 @@ export const pruneReview = (list, known, now) => list.filter(e =>
   && Number.isInteger(e.reviews) && e.reviews >= 0 && e.reviews < REVIEW_MAX);
 
 export const reviewBatch = (list, n = 10) => [...list].sort((a, b) => a.savedAt - b.savedAt).slice(0, n).map(e => e.simp);
+
+// Bọc localStorage (hoặc null khi trình duyệt chặn). save/clear trả 'ok', 'full' (hết dung lượng) hoặc 'blocked'.
+export function reviewStore(storage, key = 'vitr.review') {
+  const save = list => {
+    try {
+      if (!storage) return 'blocked';
+      storage.setItem(key, JSON.stringify(list));
+      return 'ok';
+    } catch (err) {
+      return /^(QuotaExceededError|NS_ERROR_DOM_QUOTA_REACHED)$/.test(err?.name) ? 'full' : 'blocked';
+    }
+  };
+  return {
+    load() {
+      try {
+        const v = JSON.parse(storage?.getItem(key) ?? '[]');
+        return Array.isArray(v) ? v : [];
+      } catch { return []; }
+    },
+    save,
+    clear() {
+      try { storage?.removeItem(key); } catch { /* chặn: save([]) báo trạng thái */ }
+      return save([]); // ghi lại [] để biết bộ nhớ còn đầy không
+    },
+  };
+}

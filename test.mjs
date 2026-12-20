@@ -196,7 +196,7 @@ test('searchVi', () => {
   assert.equal(hvText(ix[5], {}), '?');
 });
 
-import { REVIEW_TTL, REVIEW_MAX, addLearned, recordReview, pruneReview, reviewBatch } from './lesson.js';
+import { REVIEW_TTL, REVIEW_MAX, addLearned, recordReview, pruneReview, reviewBatch, reviewStore } from './lesson.js';
 
 test('review list', () => {
   assert.equal(REVIEW_TTL, 86400000);
@@ -222,4 +222,34 @@ test('review list', () => {
   assert.deepEqual(reviewBatch([{ simp: 'a', savedAt: 3, reviews: 0 }, { simp: 'b', savedAt: 1, reviews: 1 }, { simp: 'c', savedAt: 2, reviews: 0 }], 2), ['b', 'c']);
   assert.equal(reviewBatch(Array.from({ length: 12 }, (_, i) => ({ simp: String(i), savedAt: i, reviews: 0 }))).length, 10);
   assert.deepEqual(reviewBatch([]), []);
+});
+
+test('reviewStore', () => {
+  const fake = (over = {}) => {
+    const m = new Map();
+    return { getItem: k => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, String(v)), removeItem: k => m.delete(k), ...over };
+  };
+  const err = name => () => { throw Object.assign(new Error(name), { name }); };
+  const list = [{ simp: '爱', savedAt: 1, reviews: 0 }];
+  const s = fake();
+  const st = reviewStore(s);
+  assert.deepEqual(st.load(), []);
+  assert.equal(st.save(list), 'ok');
+  assert.equal(s.getItem('vitr.review'), JSON.stringify(list));
+  assert.deepEqual(st.load(), list);
+  assert.equal(st.clear(), 'ok');
+  assert.deepEqual(st.load(), []);
+  s.setItem('vitr.review', '{oops');
+  assert.deepEqual(st.load(), []);
+  s.setItem('vitr.review', '{"a":1}');
+  assert.deepEqual(st.load(), []);
+  assert.equal(reviewStore(fake({ setItem: err('QuotaExceededError') })).save(list), 'full');
+  assert.equal(reviewStore(fake({ setItem: err('NS_ERROR_DOM_QUOTA_REACHED') })).save(list), 'full');
+  assert.equal(reviewStore(fake({ setItem: err('SecurityError') })).save(list), 'blocked');
+  assert.equal(reviewStore(fake({ setItem: err('QuotaExceededError') })).clear(), 'full');
+  assert.deepEqual(reviewStore(fake({ getItem: err('SecurityError') })).load(), []);
+  const none = reviewStore(null);
+  assert.deepEqual(none.load(), []);
+  assert.equal(none.save(list), 'blocked');
+  assert.equal(none.clear(), 'blocked');
 });
