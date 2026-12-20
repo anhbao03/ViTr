@@ -195,3 +195,31 @@ test('searchVi', () => {
   assert.equal(hvText(ix[1], { 學: 'học', 校: 'hiệu/giáo' }), 'học hiệu/giáo');
   assert.equal(hvText(ix[5], {}), '?');
 });
+
+import { REVIEW_TTL, REVIEW_MAX, addLearned, recordReview, pruneReview, reviewBatch } from './lesson.js';
+
+test('review list', () => {
+  assert.equal(REVIEW_TTL, 86400000);
+  assert.equal(REVIEW_MAX, 2);
+  const known = new Set(['爱', '猫', '狗']);
+  let l = addLearned([], ['爱', '猫'], 1000);
+  assert.deepEqual(l, [{ simp: '爱', savedAt: 1000, reviews: 0 }, { simp: '猫', savedAt: 1000, reviews: 0 }]);
+  assert.equal(pruneReview(l, known, 1000 + REVIEW_TTL - 1).length, 2);   // còn 1 ms
+  assert.equal(pruneReview(l, known, 1000 + REVIEW_TTL).length, 0);       // đúng 24 giờ là hết
+  l = recordReview(l, '爱');
+  assert.equal(l.find(e => e.simp === '爱').reviews, 1);
+  l = recordReview(l, '爱');
+  assert.deepEqual(l.map(e => e.simp), ['猫']);                            // ôn đủ 2 lần thì bỏ
+  assert.deepEqual(recordReview(l, '鼠'), l);                              // từ không có: không đổi
+  l = recordReview(addLearned(addLearned([], ['狗'], 1), ['猫'], 5), '猫');
+  l = addLearned(l, ['猫'], 9);                                            // học lại: đặt lại hạn, không nhân đôi
+  assert.deepEqual(l, [{ simp: '狗', savedAt: 1, reviews: 0 }, { simp: '猫', savedAt: 9, reviews: 0 }]);
+  const before = JSON.stringify(l);
+  recordReview(l, '狗'); addLearned(l, ['爱'], 10); pruneReview(l, known, 1e12);
+  assert.equal(JSON.stringify(l), before);                                 // không sửa mảng đầu vào
+  assert.deepEqual(pruneReview([null, { simp: 1, savedAt: 1, reviews: 0 }, { simp: '猫' }, { simp: '猫', savedAt: 1, reviews: 2 },
+    { simp: '猫', savedAt: 1, reviews: 0.5 }, { simp: '猫', savedAt: 'x', reviews: 0 }, { simp: '鼠', savedAt: 1, reviews: 0 }], known, 2), []);
+  assert.deepEqual(reviewBatch([{ simp: 'a', savedAt: 3, reviews: 0 }, { simp: 'b', savedAt: 1, reviews: 1 }, { simp: 'c', savedAt: 2, reviews: 0 }], 2), ['b', 'c']);
+  assert.equal(reviewBatch(Array.from({ length: 12 }, (_, i) => ({ simp: String(i), savedAt: i, reviews: 0 }))).length, 10);
+  assert.deepEqual(reviewBatch([]), []);
+});

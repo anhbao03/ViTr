@@ -103,3 +103,19 @@ export const hvText = (r, hv) => {
   const s = [...r.simp];
   return [...(r.trad || r.simp)].map((c, i) => hv[c] ?? hv[s[i]] ?? '?').join(' ');
 };
+
+// Ôn tập: mục { simp, savedAt (ms epoch), reviews }. Từ bị bỏ khi ôn đủ REVIEW_MAX lần hoặc lưu quá REVIEW_TTL.
+export const REVIEW_TTL = 86400000;
+export const REVIEW_MAX = 2;
+
+export const addLearned = (list, simps, now) =>
+  [...list.filter(e => !simps.includes(e.simp)), ...simps.map(simp => ({ simp, savedAt: now, reviews: 0 }))];
+
+export const recordReview = (list, simp) =>
+  list.map(e => (e.simp === simp ? { ...e, reviews: e.reviews + 1 } : e)).filter(e => e.reviews < REVIEW_MAX);
+
+export const pruneReview = (list, known, now) => list.filter(e =>
+  typeof e?.simp === 'string' && known.has(e.simp) && Number.isFinite(e.savedAt) && now - e.savedAt < REVIEW_TTL
+  && Number.isInteger(e.reviews) && e.reviews >= 0 && e.reviews < REVIEW_MAX);
+
+export const reviewBatch = (list, n = 10) => [...list].sort((a, b) => a.savedAt - b.savedAt).slice(0, n).map(e => e.simp);
