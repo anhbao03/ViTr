@@ -1,4 +1,4 @@
-import { downloadProgress } from './lesson.js';
+import { pickWords, shortMeaning, hanvietText, makeQuiz, downloadProgress } from './lesson.js';
 
 // Trạng thái dùng chung cho các màn sau (Task 4).
 let words = [];    // toàn bộ words.json, nạp một lần ở màn loading
@@ -56,6 +56,103 @@ function speak(text, rate) {
 
 function showLevel() {
   show('level');
+}
+
+const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+const NO_VOICE = '<p class="notice">Máy này chưa có giọng đọc tiếng Trung, đã tắt phần nghe.</p>';
+const audioBtns = simp => voice
+  ? `<button data-say="1" data-text="${esc(simp)}" aria-label="Nghe">🔊</button><button data-say="0.6" data-text="${esc(simp)}" aria-label="Nghe chậm">🐢</button>`
+  : '';
+
+// Thông tin đầy đủ của một từ: chữ giản thể, rồi mỗi form: phồn thể (nếu khác), pinyin, Hán Việt, nghĩa.
+function wordInfo(w) {
+  const forms = w.forms.map(f => `<div class="form">
+    ${f.trad !== w.simp ? `<div class="trad">${esc(f.trad)}</div>` : ''}
+    <div class="pinyin">${esc(f.pinyin)}</div>
+    <div class="hanviet">${esc(hanvietText(f))}</div>
+    <div class="meaning">${f.en ? '<span class="en">EN</span> ' : ''}${esc(f.vi.join('; '))}</div>
+  </div>`).join('');
+  return `<div class="hanzi">${esc(w.simp)}</div>${forms}`;
+}
+
+let lesson = [];
+let quiz = [];
+let step = 0;
+let score = 0;
+let wrong = [];
+
+function newLesson() {
+  lesson = pickWords(words, level);
+  step = 0;
+  showCard();
+}
+
+function showCard() {
+  const w = lesson[step];
+  const last = step === lesson.length - 1;
+  $('card').innerHTML = `<p class="count">${step + 1}/${lesson.length}</p>
+    ${wordInfo(w)}
+    <div class="row">${audioBtns(w.simp)}</div>
+    ${voice ? '' : NO_VOICE}
+    <button id="next" class="primary">${last ? 'Làm kiểm tra' : 'Tiếp'}</button>`;
+  $('next').onclick = () => (last ? startQuiz() : (step++, showCard()));
+  show('card');
+}
+
+function startQuiz() {
+  quiz = makeQuiz(lesson, words.filter(w => w.level === level), { voice: !!voice });
+  step = 0;
+  score = 0;
+  wrong = [];
+  showQuestion();
+}
+
+function showQuestion() {
+  const q = quiz[step];
+  const listen = q.type === 'listen';
+  $('quiz').innerHTML = `<p class="count">${step + 1}/${quiz.length}</p>
+    ${listen ? `<div class="row">${audioBtns(q.word.simp)}</div>` : `<div class="hanzi">${esc(q.word.simp)}</div>`}
+    <div class="options">${q.options.map((o, i) =>
+      `<button data-i="${i}">${esc(listen ? o.simp : shortMeaning(o))}</button>`).join('')}</div>
+    <div id="info"></div>
+    ${voice ? '' : NO_VOICE}`;
+  show('quiz');
+  if (listen) speak(q.word.simp, 1);
+}
+
+function answer(i) {
+  const q = quiz[step];
+  const btns = [...$('quiz').querySelectorAll('.options button')];
+  if (btns[0].disabled) return; // chỉ tính cú bấm đầu tiên
+  btns.forEach(b => (b.disabled = true));
+  btns[q.answer].classList.add('correct');
+  if (i === q.answer) score++;
+  else { btns[i].classList.add('wrong'); wrong.push(q.word); }
+  const last = step === quiz.length - 1;
+  $('info').innerHTML = `${wordInfo(q.word)}<button id="next" class="primary">${last ? 'Xem kết quả' : 'Tiếp'}</button>`;
+  $('next').onclick = () => (last ? showResult() : (step++, showQuestion()));
+}
+
+function showResult() {
+  $('result').innerHTML = `<h2>Kết quả</h2>
+    <p class="score">${score}/${quiz.length}</p>
+    ${wrong.length ? `<h3>Từ làm sai</h3><ul class="wrong-list">${wrong.map(w =>
+      `<li><span class="hanzi-sm">${esc(w.simp)}</span> ${esc(w.forms[0].pinyin)} — ${esc(shortMeaning(w))}</li>`).join('')}</ul>` : '<p>Đúng hết!</p>'}
+    <button id="again" class="primary">Bài mới</button>
+    <button id="change">Đổi cấp</button>`;
+  $('again').onclick = newLesson;
+  $('change').onclick = showLevel;
+  show('result');
+}
+
+$('make').addEventListener('click', newLesson);
+for (const id of ['card', 'quiz']) {
+  $(id).addEventListener('click', e => {
+    const say = e.target.closest('[data-say]');
+    if (say) return speak(say.dataset.text, Number(say.dataset.say));
+    const opt = e.target.closest('[data-i]');
+    if (opt && id === 'quiz') answer(Number(opt.dataset.i));
+  });
 }
 
 $('levels').addEventListener('click', e => {

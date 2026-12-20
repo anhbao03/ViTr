@@ -75,3 +75,25 @@ progress::-moz-progress-bar { background: linear-gradient(90deg, #ffe08a, var(--
 .levels { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; }
 .levels button { padding-inline: 0; }
 #make { width: 100%; margin-top: 16px; }
+
+/* Thẻ, trắc nghiệm, kết quả */
+.count { margin: 0 0 8px; color: var(--muted); }
+.hanzi { font-size: 4.5rem; line-height: 1.2; text-align: center; overflow-wrap: anywhere; }
+.hanzi-sm { font-size: 1.5rem; }
+.form { margin: 12px 0; text-align: center; }
+.trad { font-size: 1.75rem; }
+.pinyin { font-size: 1.25rem; color: var(--red); }
+.hanviet { color: var(--muted); }
+.meaning { margin-top: 4px; overflow-wrap: anywhere; }
+.en { font-size: .7rem; font-weight: 700; padding: 1px 5px; border-radius: 4px; background: var(--gold); }
+.row { display: flex; justify-content: center; gap: 12px; margin: 12px 0; }
+.row button { font-size: 1.5rem; }
+.notice { color: var(--muted); font-size: .85rem; text-align: center; }
+#card .primary, #quiz .primary, #result button { width: 100%; margin-top: 12px; }
+.options { display: grid; gap: 8px; margin-top: 12px; }
+.options button { white-space: normal; overflow-wrap: anywhere; text-align: left; }
+.options button:disabled { color: var(--ink); cursor: default; }
+.options button.correct { background: #c8f0cf; border-color: #1e8e3e; }
+.options button.wrong { background: #f9c9c5; border-color: var(--red); }
+.score { font-size: 3rem; text-align: center; margin: 8px 0; }
+.wrong-list { padding-left: 20px; }
