@@ -15,6 +15,7 @@ Trong phase 1:
 - Trước khi tạo bài, người học chọn **một** cấp. App chỉ bốc từ **mới của cấp đó** (danh sách exclusive), không gồm cấp dưới.
 - Bài học: 10 thẻ, sau đó 10 câu trắc nghiệm về chính 10 từ đó.
 - Phát âm bằng giọng có sẵn của trình duyệt.
+- Tra từ Việt → Trung trên toàn bộ CVDICT (thêm sau, xem §6 "Tra từ").
 
 Ngoài phạm vi (để sau):
 - Lưu tiến độ (khi cần: `localStorage`, vẫn không cần server).
@@ -88,6 +89,7 @@ hoc-tieng-trung/
   app.js          điều khiển giao diện và màn hình
   lesson.js       logic thuần (ES module), dùng chung cho trình duyệt và test
   words.json      sinh bởi build-data.mjs
+  dict.json       toàn bộ CVDICT cho tra từ, sinh bởi build-data.mjs, chỉ tải khi mở 🔍
   scripts/build-data.mjs
   test.mjs
   .gitignore      data/raw/
@@ -118,6 +120,13 @@ Không framework, không bundler, không dependency. Chạy thử: `python3 -m h
 4. **Kết quả**: điểm x/10, danh sách từ làm sai, nút "Bài mới" (cùng cấp) và "Đổi cấp".
 
 Không lưu gì; tải lại trang là bắt đầu lại.
+
+### Tra từ
+
+- Nút 🔍 cố định góc trên bên phải, hiện ở mọi màn trừ loading và trắc nghiệm. Bấm mở `<dialog>` phủ màn hiện tại; ✕ hoặc Esc đóng, quay lại đúng chỗ đang học.
+- `dict.json` = `{ hv: {chữ: "âm/âm"}, rows: [[giản, phồn hoặc "", pinyin có dấu, "nghĩa/nghĩa"]] }`: mọi mục CVDICT (122.596), nghĩa làm sạch như §4 (`cleanVi`, bỏ chuỗi "biến thể" khi còn nghĩa khác), khoảng 11 MB, nén khoảng 3,8 MB. Tải lần đầu mở 🔍, hiện "Đang tải từ điển…"; lỗi thì báo và cho gõ lại để thử lại.
+- `searchVi(index, query, hsk, limit = 30)` trong `lesson.js`: so khớp bỏ dấu (NFD, bỏ dấu, đ → d) trên từng nghĩa. Hạng: trùng cả nghĩa > đầu nghĩa > một từ trong nghĩa > đầu từ (đang gõ dở). Gõ có dấu thì khớp đúng dấu xếp trên khớp bỏ dấu. Ngang hạng: tên riêng/họ/biến thể sau, nghĩa đứng trước trên, cấp HSK thấp trên, từ ngắn trên.
+- Mỗi kết quả: chữ giản thể (kèm phồn thể nếu khác), nhãn HSK nếu có, pinyin, âm Hán Việt (`hvText`, chữ không có âm hiện "?"), 3 nghĩa đầu, nút 🔊 và 🐢.
 
 ### Màn hình loading
 
@@ -153,9 +162,9 @@ Kiểm tra bằng tay: mở trên Chrome máy tính và Safari iPhone, làm hế
 
 ## 9. Giấy phép và ghi nguồn
 
-`words.json` có dữ liệu từ CVDICT nên theo **CC BY-SA 4.0**. Chân trang ghi: CVDICT (CC BY-SA 4.0), CC-CEDICT (CC BY-SA 4.0), complete-hsk-vocabulary (MIT), Từ điển Thiều Chửu (CC0), Unicode Unihan (Unicode License v3). words.json: CC BY-SA 4.0, ghép và chỉnh sửa từ các nguồn trên. Mỗi tên nguồn và tên giấy phép là liên kết tới nguồn và giấy phép đó. Mã nguồn app không bị ràng buộc bởi CC BY-SA.
+`words.json` có dữ liệu từ CVDICT nên theo **CC BY-SA 4.0**. Chân trang ghi: CVDICT (CC BY-SA 4.0), CC-CEDICT (CC BY-SA 4.0), complete-hsk-vocabulary (MIT), Từ điển Thiều Chửu (CC0), Unicode Unihan (Unicode License v3). words.json, dict.json: CC BY-SA 4.0, ghép và chỉnh sửa từ các nguồn trên. Mỗi tên nguồn và tên giấy phép là liên kết tới nguồn và giấy phép đó. Mã nguồn app không bị ràng buộc bởi CC BY-SA.
 
-File `NOTICE` ở gốc repo ghi từng nguồn và giấy phép, nói rõ `words.json` là tác phẩm phái sinh phát hành theo CC BY-SA 4.0, và chứa nguyên văn giấy phép MIT (complete-hsk-vocabulary) và Unicode License v3 (Unihan).
+File `NOTICE` ở gốc repo ghi từng nguồn và giấy phép, nói rõ `words.json` và `dict.json` là tác phẩm phái sinh phát hành theo CC BY-SA 4.0, và chứa nguyên văn giấy phép MIT (complete-hsk-vocabulary) và Unicode License v3 (Unihan).
 
 ## 10. Rủi ro đã biết
 

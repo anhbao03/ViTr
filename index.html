@@ -42,11 +42,20 @@
   <!-- 4. Kết quả -->
   <section id="result" class="screen" hidden></section>
 </main>
+<button id="search-open" class="search-fab" aria-label="Tra từ" hidden>🔍</button>
+<dialog id="search" aria-label="Tra từ Việt → Trung">
+  <form method="dialog" class="search-bar">
+    <input id="q" type="search" placeholder="Gõ từ tiếng Việt…" autocomplete="off" enterkeyhint="search" aria-label="Từ tiếng Việt">
+    <button aria-label="Đóng">✕</button>
+  </form>
+  <p id="search-status" class="notice" aria-live="polite"></p>
+  <ul id="results" class="results"></ul>
+</dialog>
 <footer>Dữ liệu: <a href="https://github.com/ph0ngp/CVDICT">CVDICT</a> (<a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>),
   <a href="https://cc-cedict.org/wiki/">CC-CEDICT</a> (<a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>),
   <a href="https://github.com/drkameleon/complete-hsk-vocabulary">complete-hsk-vocabulary</a> (<a href="https://github.com/drkameleon/complete-hsk-vocabulary/blob/main/LICENSE">MIT</a>),
   <a href="https://github.com/catusf/tudien">Từ điển Thiều Chửu</a> (<a href="https://creativecommons.org/publicdomain/zero/1.0/">CC0</a>),
   <a href="https://www.unicode.org/charts/unihan.html">Unicode Unihan</a> (<a href="https://www.unicode.org/license.txt">Unicode License v3</a>).
-  words.json: <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>, ghép và chỉnh sửa từ các nguồn trên.</footer>
+  words.json, dict.json: <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>, ghép và chỉnh sửa từ các nguồn trên.</footer>
 </body>
 </html>

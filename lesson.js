@@ -57,3 +57,49 @@ export function pickVoice(voices) {
   };
   return voices.filter(v => /^(zh|cmn|yue)/i.test(v.lang)).sort((a, b) => score(a) - score(b))[0] ?? null;
 }
+
+// Tra từ Việt → Trung trên dict.json. Bỏ dấu để gõ không dấu vẫn tìm được: "hoc" ↔ "học".
+const fold = s => s.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '').replace(/đ/g, 'd');
+const isLetter = c => c !== undefined && /\p{L}/u.test(c);
+
+export const indexDict = rows => rows.map(([simp, trad, pinyin, vi]) => ({
+  simp, trad, pinyin, vi, fold: fold(vi),
+  pen: /^\p{Lu}/u.test(pinyin) || vi.startsWith('biến thể') ? 1 : 0, // tên riêng, họ, biến thể xếp sau
+}));
+
+// Hạng khớp: 0 trùng cả một nghĩa, 2 đứng đầu nghĩa, 4 là một từ trong nghĩa, 6 đầu từ (đang gõ dở), 9 không khớp.
+// Trả [hạng, vị trí nghĩa]: nghĩa đứng trước (nghĩa chính) xếp trên.
+function tier(text, q) {
+  let best = [9, 0];
+  text.split(/\/|; /).forEach((m, k) => {
+    let t = m === q ? 0 : 9;
+    for (let i = m.indexOf(q); t && i >= 0; i = m.indexOf(q, i + 1)) {
+      if (!isLetter(m[i - 1])) t = Math.min(t, isLetter(m[i + q.length]) ? 6 : i === 0 ? 2 : 4);
+    }
+    if (t < best[0]) best = [t, k];
+  });
+  return best;
+}
+
+export function searchVi(index, query, hsk = new Map(), limit = 30) {
+  const q = query.trim().toLowerCase().normalize('NFC');
+  if (!q) return [];
+  const qf = fold(q);
+  const hits = [];
+  for (const r of index) {
+    if (!r.fold.includes(qf)) continue;
+    const exact = tier(r.vi.toLowerCase().normalize('NFC'), q);
+    const loose = tier(r.fold, qf);
+    if (loose[0] === 9) continue;
+    // Gõ có dấu thì khớp đúng dấu xếp trên mọi khớp bỏ dấu ("mèo" trước "mẹo"); gõ không dấu thì coi như nhau.
+    const [t, k] = exact[0] <= loose[0] + 1 ? exact : [loose[0] + (q === qf ? 1 : 10), loose[1]];
+    hits.push([t, r.pen, k, hsk.get(r.simp) ?? 9, [...r.simp].length, r]);
+  }
+  hits.sort((a, b) => a[0] - b[0] || a[1] - b[1] || a[2] - b[2] || a[3] - b[3] || a[4] - b[4]);
+  return hits.slice(0, limit).map(h => h[5]);
+}
+
+export const hvText = (r, hv) => {
+  const s = [...r.simp];
+  return [...(r.trad || r.simp)].map((c, i) => hv[c] ?? hv[s[i]] ?? '?').join(' ');
+};

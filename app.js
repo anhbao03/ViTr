@@ -1,4 +1,4 @@
-import { pickWords, shortMeaning, hanvietText, makeQuiz, downloadProgress, pickVoice } from './lesson.js';
+import { pickWords, shortMeaning, hanvietText, makeQuiz, downloadProgress, pickVoice, indexDict, searchVi, hvText } from './lesson.js';
 
 let words = [];    // toàn bộ words.json, nạp một lần ở màn loading
 let voice = null;  // giọng zh chọn được, null nếu máy không có
@@ -8,6 +8,7 @@ const $ = id => document.getElementById(id);
 
 function show(id) {
   for (const s of document.querySelectorAll('.screen')) s.hidden = s.id !== id;
+  $('search-open').hidden = id === 'loading' || id === 'quiz'; // không tra được đáp án khi đang làm bài
   scrollTo(0, 0);
   window.speechSynthesis?.cancel(); // đổi màn thì dừng đọc; câu nghe tự đọc sau show()
 }
@@ -160,6 +161,54 @@ $('levels').addEventListener('click', e => {
   if (!b) return;
   level = Number(b.dataset.level);
   for (const x of $('levels').children) x.setAttribute('aria-pressed', x === b);
+});
+
+// Tra từ Việt → Trung: dict.json (toàn bộ CVDICT) chỉ tải khi mở 🔍 lần đầu.
+let dict = null; // Promise<{ index, hv }>
+let dictReady = false;
+function loadDict() {
+  dict ??= fetch('dict.json')
+    .then(r => { if (!r.ok) throw new Error(`dict.json: HTTP ${r.status}`); return r.json(); })
+    .then(d => { dictReady = true; return { index: indexDict(d.rows), hv: d.hv }; })
+    .catch(err => { dict = null; throw err; });
+  return dict;
+}
+
+let hsk = null; // simp → cấp HSK, để gắn nhãn kết quả
+async function runSearch() {
+  const q = $('q').value;
+  if (!q.trim()) { $('results').innerHTML = ''; $('search-status').textContent = ''; return; }
+  let d;
+  try {
+    if (!dictReady) $('search-status').textContent = 'Đang tải từ điển…';
+    d = await loadDict();
+  } catch (err) {
+    console.error(err);
+    $('search-status').textContent = 'Không tải được từ điển, thử gõ lại.';
+    return;
+  }
+  if (q !== $('q').value) return; // người dùng đã gõ tiếp
+  hsk ??= new Map(words.map(w => [w.simp, w.level]));
+  const found = searchVi(d.index, q, hsk);
+  $('search-status').textContent = found.length ? '' : 'Không tìm thấy.';
+  $('results').innerHTML = found.map(r => `<li>
+    <div class="word">
+      <span class="hanzi-sm">${esc(r.simp)}</span>${r.trad ? ` <span class="trad-sm">${esc(r.trad)}</span>` : ''}
+      ${hsk.has(r.simp) ? `<span class="hsk">HSK${hsk.get(r.simp)}</span>` : ''}
+      <div><span class="pinyin">${esc(r.pinyin)}</span> · <span class="hanviet">${esc(hvText(r, d.hv))}</span></div>
+      <div class="meaning">${esc(r.vi.split('/').slice(0, 3).join('; '))}</div>
+    </div>
+    <div class="row">${audioBtns(r.simp)}</div>
+  </li>`).join('');
+}
+
+let typing;
+$('q').addEventListener('input', () => { clearTimeout(typing); typing = setTimeout(runSearch, 150); });
+$('search-open').addEventListener('click', () => { $('search').showModal(); $('q').focus(); loadDict().catch(() => {}); });
+$('search').addEventListener('close', () => window.speechSynthesis?.cancel());
+$('results').addEventListener('click', e => {
+  const say = e.target.closest('[data-say]');
+  if (say) speak(say.dataset.text, Number(say.dataset.say));
 });
 
 function setProgress(p) {

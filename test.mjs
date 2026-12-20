@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { pinyinKey, parseCvdict, parseUnihan, parseThieuChuu, buildWords } from './scripts/build-data.mjs';
+import { pinyinKey, parseCvdict, parseUnihan, parseThieuChuu, buildWords, numToMarks, buildDict } from './scripts/build-data.mjs';
 
 test('pinyinKey', () => {
   assert.equal(pinyinKey('nu:3 er2'), 'nv3er2');
@@ -12,7 +12,7 @@ test('pinyinKey', () => {
 test('parseCvdict', () => {
   const m = parseCvdict('# c\n\n愛 爱 [Ai4] /họ Ái/\n愛 爱 [ai4] /yêu/thích/\n');
   assert.equal(m.get('爱').length, 2);
-  assert.deepEqual(m.get('爱')[1], { trad: '愛', simp: '爱', key: 'ai4', vi: ['yêu', 'thích'] });
+  assert.deepEqual(m.get('爱')[1], { trad: '愛', simp: '爱', pin: 'ai4', key: 'ai4', vi: ['yêu', 'thích'] });
 });
 
 test('parseUnihan', () => {
@@ -69,6 +69,7 @@ test('words.json', () => {
   assert.deepEqual(words.filter(w => /biến thể/i.test(shortMeaning(w))).map(w => w.simp), []);
   assert.ok(shortMeaning(words.find(w => w.simp === '比')).startsWith('so sánh'));
   assert.deepEqual(words.flatMap(w => w.forms.flatMap(f => f.vi)).filter(v => /^biến thể/i.test(v)), []);
+  assert.deepEqual(words.flatMap(w => w.forms.flatMap(f => f.vi)).filter(v => v.includes('LT:')), []);
 });
 
 import { pickWords, shortMeaning, hanvietText, makeQuiz } from './lesson.js';
@@ -146,4 +147,51 @@ test('pickVoice', () => {
   assert.equal(pickVoice([v('Eddy (Chinese (Taiwan))', 'zh-TW'), v('Meijia', 'zh-TW')]).name, 'Meijia');
   assert.equal(pickVoice([v('Sinji', 'zh-HK'), v('Eddy (Chinese (China mainland))', 'zh-CN')]).name, 'Eddy (Chinese (China mainland))');
   assert.equal(pickVoice([v('Samantha', 'en-US')]), null);
+});
+
+test('numToMarks', () => {
+  assert.equal(numToMarks('ni3 hao3'), 'nǐ hǎo');
+  assert.equal(numToMarks('lu:4 nu:3'), 'lǜ nǚ');
+  assert.equal(numToMarks('liu2 gui4 xiong2 ou3'), 'liú guì xióng ǒu');
+  assert.equal(numToMarks('Ai4 er2 r5 ma5'), 'Ài ér r ma');
+  assert.equal(numToMarks('m2 · xx5'), 'm · xx');
+});
+
+test('buildDict', () => {
+  const cv = parseCvdict('學習 学习 [xue2 xi2] /học tập/xem 學|学[xue2]/\n好 好 [hao3] /tốt/\n'
+    + '辭典 辞典 [ci2 dian3] /biến thể của 詞典|词典[ci2 dian3]/\n愛 爱 [ai4] /biến thể của 爱/yêu/\n');
+  const tc = parseThieuChuu('習\ttập<br>x\n好\thảo|hiếu<br>x\n');
+  const uh = parseUnihan('U+5B78\tkVietnamese\thọc\nU+611B\tkVietnamese\tái\n');
+  const d = buildDict(cv, tc, uh);
+  assert.deepEqual(d.rows, [['学习', '學習', 'xué xí', 'học tập/xem 学'], ['好', '', 'hǎo', 'tốt'],
+    ['辞典', '辭典', 'cí diǎn', 'biến thể của 词典'], ['爱', '愛', 'ài', 'yêu']]);
+  assert.deepEqual(d.hv, { 學: 'học', 習: 'tập', 好: 'hảo/hiếu', 愛: 'ái' });
+});
+
+import { indexDict, searchVi, hvText } from './lesson.js';
+
+test('searchVi', () => {
+  const ix = indexDict([
+    ['哭', '', 'kū', 'khóc'],
+    ['学校', '學校', 'xué xiào', 'trường học'],
+    ['學', '', 'Xué', 'họ Học'],
+    ['学', '學', 'xué', 'học/bắt chước'],
+    ['学习', '學習', 'xué xí', 'học tập/nghiên cứu'],
+    ['棒', '', 'bàng', 'tốt'],
+    ['好', '', 'hǎo', 'tốt/hay'],
+    ['窍门', '', 'qiào mén', 'mẹo'],
+    ['猫', '', 'māo', 'con mèo'],
+  ]);
+  const hsk = new Map([['好', 1]]);
+  const find = (q, n) => searchVi(ix, q, hsk, n).map(r => r.simp);
+  assert.deepEqual(find('học'), ['学', '学习', '学校', '學']);   // đúng nghĩa > đầu nghĩa > trong nghĩa; tên riêng cuối
+  assert.deepEqual(find('Hoc'), ['学', '学习', '学校', '學']);   // gõ không dấu, không phân biệt hoa thường
+  assert.deepEqual(find('tốt'), ['好', '棒']);                    // ngang hạng: từ HSK trước
+  assert.deepEqual(find('trườ'), ['学校']);                       // đang gõ dở
+  assert.deepEqual(find('mèo'), ['猫', '窍门']);                  // gõ có dấu: khớp đúng dấu trước
+  assert.deepEqual(find('meo'), ['窍门', '猫']);
+  assert.deepEqual(find('  '), []);
+  assert.equal(find('học', 2).length, 2);
+  assert.equal(hvText(ix[1], { 學: 'học', 校: 'hiệu/giáo' }), 'học hiệu/giáo');
+  assert.equal(hvText(ix[5], {}), '?');
 });

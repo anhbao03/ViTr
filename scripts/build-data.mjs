@@ -10,7 +10,7 @@ export function parseCvdict(text) {
     if (!m || line.startsWith('#')) continue;
     const [, trad, simp, pin, defs] = m;
     if (!map.has(simp)) map.set(simp, []);
-    map.get(simp).push({ trad, simp, key: pinyinKey(pin), vi: defs.split('/') });
+    map.get(simp).push({ trad, simp, pin, key: pinyinKey(pin), vi: defs.split('/') });
   }
   return map;
 }
@@ -49,7 +49,7 @@ export function parseThieuChuu(text) {
 function cleanVi(vi) {
   const out = [...new Set(vi.map(s => s.replace(/[^\s|[\](),:;]+\|([^\s|[\](),:;]+)/g, '$1').replace(/\|?\s*\[[^\]]*\]/g, '')
     .replace(/\s*\([^)]*biến thể[^)]*\)\s*/gi, ' ')
-    .replace(/^(LT|lượng từ):\s*/i, 'lượng từ: ').trim()).filter(Boolean))];
+    .replace(/^(LT|lượng từ):\s*/i, 'lượng từ: ').replace(/\(LT:\s*/g, '(lượng từ: ').trim()).filter(Boolean))];
   const lt = s => s.startsWith('lượng từ: ');
   return [...out.filter(s => !lt(s)), ...out.filter(lt)];
 }
@@ -95,6 +95,43 @@ export function buildWords(hsk, cvdict, thieuChuu, unihan) {
   return words;
 }
 
+// Pinyin số → có dấu: "ni3 hao3" → "nǐ hǎo". Dấu đặt trên a/e, rồi o trong "ou", rồi nguyên âm cuối.
+const MARKS = { a: 'āáǎà', e: 'ēéěè', i: 'īíǐì', o: 'ōóǒò', u: 'ūúǔù', ü: 'ǖǘǚǜ' };
+export function numToMarks(pin) {
+  return pin.split(' ').map(tok => {
+    const m = /^([a-z:]+)([0-5])$/i.exec(tok);
+    if (!m) return tok;
+    const s = m[1].replace(/u:/g, 'ü').replace(/U:/g, 'Ü');
+    const tone = Number(m[2]);
+    const low = s.toLowerCase();
+    let i = low.search(/[ae]/);
+    if (i < 0) i = low.indexOf('ou');
+    if (i < 0) i = Math.max(...[...low.matchAll(/[iouü]/g)].map(x => x.index), -1);
+    if (tone === 0 || tone === 5 || i < 0) return s;
+    const mark = MARKS[low[i]][tone - 1];
+    return s.slice(0, i) + (s[i] === low[i] ? mark : mark.toUpperCase()) + s.slice(i + 1);
+  }).join(' ');
+}
+
+// Từ điển tra cứu (dict.json): mọi mục CVDICT [giản, phồn hoặc '', pinyin có dấu, nghĩa nối bằng '/'],
+// kèm bảng âm Hán Việt theo chữ (Thiều Chửu, dự phòng Unihan) để app tự ghép âm cho từng kết quả.
+export function buildDict(cvdict, thieuChuu, unihan) {
+  const rows = [];
+  const chars = new Set();
+  for (const list of cvdict.values()) for (const e of list) {
+    const vi = dropVariants(cleanVi(e.vi), null);
+    if (!vi.length) continue;
+    rows.push([e.simp, e.trad === e.simp ? '' : e.trad, numToMarks(e.pin), vi.join('/')]);
+    for (const c of e.trad + e.simp) chars.add(c);
+  }
+  const hv = {};
+  for (const c of chars) {
+    const r = thieuChuu.get(c) ?? unihan.get(c);
+    if (r?.length) hv[c] = r.join('/');
+  }
+  return { hv, rows };
+}
+
 function main() {
   const raw = new URL('../data/raw/', import.meta.url);
   const hsk = JSON.parse(readFileSync(new URL('complete.json', raw), 'utf8'));
@@ -103,12 +140,16 @@ function main() {
   const dir = new URL('unihan/', raw);
   const unihanText = readdirSync(dir).filter(f => /^Unihan.*\.txt$/.test(f))
     .map(f => readFileSync(new URL(f, dir), 'utf8')).join('\n');
-  const words = buildWords(hsk, cvdict, thieuChuu, parseUnihan(unihanText));
+  const unihan = parseUnihan(unihanText);
+  const words = buildWords(hsk, cvdict, thieuChuu, unihan);
   writeFileSync(new URL('../words.json', import.meta.url), JSON.stringify(words));
   for (let l = 1; l <= 5; l++) console.log(`HSK${l}: ${words.filter(w => w.level === l).length}`);
   const forms = words.flatMap(w => w.forms);
   console.log(`forms en:true: ${forms.filter(f => f.en).length} / ${forms.length}`);
   console.log(`chars without Hán Việt: ${forms.flatMap(f => f.hanviet).filter(h => !h.length).length}`);
+  const dict = buildDict(cvdict, thieuChuu, unihan);
+  writeFileSync(new URL('../dict.json', import.meta.url), JSON.stringify(dict));
+  console.log(`dict.json: ${dict.rows.length} mục, ${Object.keys(dict.hv).length} chữ có âm Hán Việt`);
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) main();

@@ -20,6 +20,11 @@ sắp xếp lại cách đọc, bỏ markup tham chiếu và đổi "LT:" thành
 thêm âm Hán Việt). `words.json` được phát hành theo giấy phép CC BY-SA 4.0
 (https://creativecommons.org/licenses/by-sa/4.0/).
 
+dict.json
+`dict.json` (dùng cho chức năng tra từ) là tác phẩm phái sinh: toàn bộ mục CVDICT đã làm sạch
+như trên, đổi pinyin số sang pinyin có dấu, kèm bảng âm Hán Việt theo chữ từ Thiều Chửu và Unihan.
+`dict.json` được phát hành theo giấy phép CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/).
+
 === complete-hsk-vocabulary LICENSE (https://github.com/drkameleon/complete-hsk-vocabulary/blob/main/LICENSE) ===
 MIT License
 
